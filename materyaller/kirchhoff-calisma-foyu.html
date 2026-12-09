@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kirchhoff Yasaları (KCL & KVL) — Etkileşimli PDF Çalışma Föyü</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #cbd5e1;
+      color: #0f172a;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* A4 PDF Sayfa Görünümü */
+    .pdf-sheet {
+      width: 100%;
+      max-width: 210mm;
+      background: #ffffff;
+      box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.28);
+      border: 1px solid #94a3b8;
+    }
+
+    /* Etkileşimli Cevap Kutuları */
+    .answer-input {
+      transition: all 0.2s ease;
+    }
+    .answer-input:focus {
+      outline: none;
+      border-color: #0284c7;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.18);
+    }
+    .answer-correct {
+      border-color: #10b981 !important;
+      background-color: #ecfdf5 !important;
+      color: #065f46 !important;
+    }
+    .answer-wrong {
+      border-color: #ef4444 !important;
+      background-color: #fef2f2 !important;
+      color: #991b1b !important;
+    }
+
+    /* Etkileşimli Grafik İmleci */
+    .interactive-graph-svg {
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    /* A4 PDF Yazdırma / Dışa Aktarma Kuralları */
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .pdf-sheet {
+        max-width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .question-block {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border-color: #cbd5e1 !important;
+      }
+      .answer-input {
+        border: 1.5px solid #475569 !important;
+        background: #ffffff !important;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-200 selection:text-sky-900 pb-14">
+
+  <!-- Bildirim Çubuğu (Toast) -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 text-sm font-medium border border-slate-700">
+      <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">Kontrol tamamlandı.</span>
+    </div>
+  </div>
+
+  <!-- Üst Etkileşimli PDF Araç Çubuğu -->
+  <header class="no-print sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-800 text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-sky-300 font-extrabold text-sm">
+          PDF
+        </div>
+        <div>
+          <div class="text-xs text-sky-400 font-bold uppercase tracking-wider">Temel Elektronik • Etkileşimli Çalışma Föyü</div>
+          <div class="text-sm font-bold text-slate-100">Kirchhoff'un Akımlar (KCL) ve Gerilimler (KVL) Yasaları</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="score-pill" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300">
+          Puan: 0 / 100
+        </div>
+
+        <button id="btn-check-all" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition shadow-sm">
+          <span>✓</span>
+          <span>Tümünü Kontrol Et</span>
+        </button>
+
+        <button id="btn-toggle-key" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition shadow-sm">
+          <span>🔑</span>
+          <span id="key-btn-label">Cevap Anahtarını Aç</span>
+        </button>
+
+        <button id="btn-print-pdf" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white transition shadow-sm">
+          <span>🖨</span>
+          <span>PDF İndir / Yazdır</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ANA A4 PDF BELGE GÖVDESİ -->
+  <main class="max-w-[210mm] mx-auto mt-6 px-2 sm:px-0">
+    <article class="pdf-sheet rounded-none sm:rounded-xl p-6 sm:p-10 space-y-7">
+
+      <!-- PDF FÖY ÜST ANTETİ -->
+      <div class="border-b-2 border-slate-900 pb-5">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded bg-slate-900 text-white text-[11px] font-bold tracking-wider uppercase mb-2">
+              TEMEL ELEKTRONİK DERSİ • UYGULAMALI ÇALIŞMA FÖYÜ
+            </div>
+            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+              Kirchhoff Yasaları (KCL &amp; KVL) — Günlük Hayat Uygulamaları
+            </h1>
+            <p class="text-xs text-slate-600 mt-1">
+              Konu Kapsamı: Düğüm Akımlar Yasası (KCL), Kapalı Çevrim Gerilimler Yasası (KVL), LED Devreleri, $I(t)$ ve $V(t)$ Zaman Grafikleri
+            </p>
+          </div>
+
+          <!-- Öğrenci Bilgi Kutusu (Etkileşimli Doldurulabilir) -->
+          <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-3 rounded-lg border border-slate-300 shrink-0 min-w-[240px]">
+            <div>
+              <span class="block text-[10px] font-bold text-slate-500 uppercase">Adı Soyadı</span>
+              <input type="text" placeholder="Öğrenci Adı..." class="mt-0.5 w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs font-semibold text-slate-900 focus:border-sky-600 focus:outline-none" />
+            </div>
+            <div>
+              <span class="block text-[10px] font-bold text-slate-500 uppercase">Öğrenci No</span>
+              <input type="text" placeholder="2026..." class="mt-0.5 w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs font-mono-tech font-semibold text-slate-900 focus:border-sky-600 focus:outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Kısa Hatırlatma Formül Şeridi -->
+        <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+          <div class="bg-sky-50 border border-sky-200 rounded-lg px-3.5 py-2 flex items-center justify-between">
+            <span class="font-bold text-sky-950">Kirchhoff'un Akımlar Yasası (KCL):</span>
+            <span class="font-mono-tech font-bold text-sky-800">&Sigma; I<sub>giren</sub> = &Sigma; I<sub>çıkan</sub></span>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 rounded-lg px-3.5 py-2 flex items-center justify-between">
+            <span class="font-bold text-amber-950">Kirchhoff'un Gerilimler Yasası (KVL):</span>
+            <span class="font-mono-tech font-bold text-amber-900">&Sigma; V<sub>çevrim</sub> = 0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===================================================================== -->
+      <!-- SORU 1: OTOMOBİL 12V SİGORTA PANOSU & AKÜ ŞARJI (GÖRSEL + KCL)       -->
+      <!-- ===================================================================== -->
+      <section class="question-block border border-slate-300 rounded-xl p-5 space-y-4 bg-white" data-q="1">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold">SORU 1 (15 Puan)</span>
+            <span class="px-2.5 py-0.5 rounded bg-sky-100 text-sky-800 text-xs font-bold">KCL • Günlük Hayat Görseli + Düğüm Şeması</span>
+          </div>
+          <button type="button" onclick="toggleSolution(1)" class="no-print text-xs font-bold text-indigo-700 hover:text-indigo-900 underline">
+            Adım Adım Çözümü Göster / Gizle
+          </button>
+        </div>
+
+        <p class="text-sm text-slate-800 leading-relaxed">
+          <strong>Otomobil 12V Güç Dağıtım Kutusu:</strong> Seyir halindeki bir otomobilde alternatör (şarj dinamosu), ana dağıtım barası olan <strong>A düğümüne</strong> <span class="font-mono-tech font-bold text-sky-800">I<sub>alt</sub> = 24.0 A</span> akım göndermektedir. Bu düğümden ayrılan kollarda kısa farlar <span class="font-mono-tech font-bold">I<sub>far</sub> = 9.5 A</span>, araç içi kamera ve multimedya ekranı <span class="font-mono-tech font-bold">I<sub>ekran</sub> = 2.3 A</span>, klima fan motoru ise <span class="font-mono-tech font-bold">I<sub>fan</sub> = 7.4 A</span> akım çekmektedir. Kalan akım (<span class="font-mono-tech font-bold text-emerald-700">I<sub>akü</sub></span>) otomobil aküsünü şarj etmektedir.
+        </p>
+
+        <!-- Görsel + Devre Şeması SVG -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <svg viewBox="0 0 760 215" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+            <!-- Sol Taraf: Günlük Hayat Otomobil Ön Panel / Sigorta Kutusu İllüstrasyonu -->
+            <rect x="12" y="14" width="245" height="186" rx="10" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.5" />
+            <text x="134" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">GÜNLÜK HAYAT: ARAÇ SİGORTA KUTUSU</text>
+
+            <!-- Akü İkonu -->
+            <rect x="30" y="52" width="76" height="52" rx="6" fill="#1e293b" stroke="#0f172a" stroke-width="1.5" />
+            <rect x="38" y="45" width="14" height="7" rx="1.5" fill="#ef4444" />
+            <rect x="84" y="45" width="14" height="7" rx="1.5" fill="#38bdf8" />
+            <text x="68" y="76" text-anchor="middle" font-size="11" font-weight="800" fill="#f8fafc">12V AKÜ</text>
+            <text x="68" y="92" text-anchor="middle" font-size="9.5" font-weight="700" fill="#34d399">Şarj Oluyor</text>
+
+            <!-- Alternatör İkonu -->
+            <circle cx="195" cy="78" r="28" fill="#475569" stroke="#1e293b" stroke-width="2" />
+            <circle cx="195" cy="78" r="14" fill="#cbd5e1" />
+            <text x="195" y="121" text-anchor="middle" font-size="10" font-weight="800" fill="#1e293b">Alternatör (24A)</text>
+
+            <!-- Far & Klima İkonları -->
+            <rect x="30" y="135" width="95" height="48" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+            <text x="77" y="155" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">💡 Farlar: 9.5 A</text>
+            <text x="77" y="172" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">📹 Ekran: 2.3 A</text>
+
+            <rect x="138" y="135" width="105" height="48" rx="6" fill="#ffffff" stroke="#cbd5e1" />
+            <text x="190" y="155" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">🌀 Fan: 7.4 A</text>
+            <text x="190" y="172" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">🔋 I_akü = ?</text>
+
+            <!-- Sağ Taraf: Kirchhoff Düğüm Şeması (A Düğümü) -->
+            <rect x="275" y="14" width="472" height="186" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="511" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">KIRCHHOFF AKIMLAR YASASI (KCL) DÜĞÜM ŞEMASI</text>
+
+            <!-- Sol Giren Akım Kolu: Alternatör -->
+            <line x1="295" y1="112" x2="455" y2="112" stroke="#0284c7" stroke-width="3.5" />
+            <polygon points="415,105 432,112 415,119" fill="#0284c7" />
+            <text x="368" y="98" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0369a1">I_alt = 24.0 A</text>
+            <text x="368" y="130" text-anchor="middle" font-size="10" font-weight="600" fill="#64748b">(Düğüme Giren)</text>
+
+            <!-- Merkez A Düğümü -->
+            <circle cx="462" cy="112" r="9" fill="#0f172a" stroke="#38bdf8" stroke-width="3" />
+            <text x="462" y="92" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">A Düğümü</text>
+
+            <!-- Çıkan 4 Kol -->
+            <!-- Kol 1: Farlar -->
+            <polyline points="462,112 520,56 725,56" fill="none" stroke="#ef4444" stroke-width="2.5" />
+            <polygon points="615,50 630,56 615,62" fill="#ef4444" />
+            <text x="645" y="51" font-size="11" font-weight="700" fill="#b91c1c">I_far = 9.5 A</text>
+
+            <!-- Kol 2: Ekran -->
+            <polyline points="462,112 535,92 725,92" fill="none" stroke="#f59e0b" stroke-width="2.5" />
+            <polygon points="615,86 630,92 615,98" fill="#f59e0b" />
+            <text x="645" y="87" font-size="11" font-weight="700" fill="#b45309">I_ekran = 2.3 A</text>
+
+            <!-- Kol 3: Klima Fanı -->
+            <polyline points="462,112 535,132 725,132" fill="none" stroke="#6366f1" stroke-width="2.5" />
+            <polygon points="615,126 630,132 615,138" fill="#6366f1" />
+            <text x="645" y="127" font-size="11" font-weight="700" fill="#4338ca">I_fan = 7.4 A</text>
+
+            <!-- Kol 4: Akü Şarj Akımı (Bilinmeyen) -->
+            <polyline points="462,112 520,172 725,172" fill="none" stroke="#10b981" stroke-width="3" stroke-dasharray="6 4" />
+            <polygon points="615,166 630,172 615,178" fill="#10b981" />
+            <text x="645" y="167" font-size="11.5" font-weight="800" fill="#047857">I_akü = ? A</text>
+          </svg>
+        </div>
+
+        <!-- Etkileşimli Soru Cevap Kutuları -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <label for="q1a" class="text-xs font-bold text-slate-800">a) Aküye giden şarj akımı (I<sub>akü</sub>):</label>
+            <div class="flex items-center gap-1.5">
+              <input id="q1a" data-ans="4.8" data-tol="0.1" type="number" step="0.1" placeholder="?" class="answer-input w-24 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">A</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="q1b" class="text-xs font-bold text-slate-800">b) Farlar kapatılırsa yeni I<sub>akü</sub>:</label>
+            <div class="flex items-center gap-1.5">
+              <input id="q1b" data-ans="14.3" data-tol="0.1" type="number" step="0.1" placeholder="?" class="answer-input w-24 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">A</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Adım Adım Çözüm Kutusu -->
+        <div id="sol-1" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1.5 leading-relaxed">
+          <div class="font-extrabold text-emerald-900">✓ Adım Adım KCL Çözümü:</div>
+          <p>1. <strong>A Düğümü için KCL:</strong> Düğüme giren akımlar toplamı, düğümden çıkan akımlar toplamına eşittir: <span class="font-mono-tech">I_alt = I_far + I_ekran + I_fan + I_akü</span></p>
+          <p>2. <strong>a Şıkkı:</strong> <span class="font-mono-tech">24.0 = 9.5 + 2.3 + 7.4 + I_akü &rArr; 24.0 = 19.2 + I_akü &rArr; I_akü = <strong>4.8 A</strong></span></p>
+          <p>3. <strong>b Şıkkı:</strong> Farlar kapatıldığında <span class="font-mono-tech">I_far = 0 A</span> olur: <span class="font-mono-tech">I_akü = 24.0 - (2.3 + 7.4) = 24.0 - 9.7 = <strong>14.3 A</strong></span></p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SORU 2: BALKON GÜNEŞ PANELİ İLE BATARYA ŞARJI (GÖRSEL + KVL)          -->
+      <!-- ===================================================================== -->
+      <section class="question-block border border-slate-300 rounded-xl p-5 space-y-4 bg-white" data-q="2">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold">SORU 2 (15 Puan)</span>
+            <span class="px-2.5 py-0.5 rounded bg-amber-100 text-amber-900 text-xs font-bold">KVL • Solar Güç İstasyonu Görseli + Kapalı Çevrim</span>
+          </div>
+          <button type="button" onclick="toggleSolution(2)" class="no-print text-xs font-bold text-indigo-700 hover:text-indigo-900 underline">
+            Adım Adım Çözümü Göster / Gizle
+          </button>
+        </div>
+
+        <p class="text-sm text-slate-800 leading-relaxed">
+          <strong>Taşınabilir Güneş Paneli (Solar) Şarj Devresi:</strong> Balkona yerleştirilen katlanabilir güneş paneli güneş ışığı altında <span class="font-mono-tech font-bold text-amber-800">V<sub>solar</sub> = 18.5 V</span> sabit çıkış gerilimi üretmektedir. Gece bataryadan panele ters akım akmasını önlemek için kullanılan Schottky diyot üzerinde <span class="font-mono-tech font-bold">V<sub>D</sub> = 0.5 V</span> gerilim düşümü oluşmaktadır. Bağlantı kablosu ve sigortanın toplam direnci <span class="font-mono-tech font-bold">R<sub>hat</sub> = 0.8 &Omega;</span>, şarj edilen taşınabilir güç istasyonu bataryasının gerilimi ise <span class="font-mono-tech font-bold">V<sub>bat</sub> = 12.8 V</span>'tur.
+        </p>
+
+        <!-- Solar Görsel + Kapalı Çevrim KVL Şeması -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <svg viewBox="0 0 760 220" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+            <!-- Sol: Günlük Hayat Solar Panel + Güç İstasyonu İllüstrasyonu -->
+            <rect x="12" y="14" width="245" height="192" rx="10" fill="#fefce8" stroke="#fde047" stroke-width="1.5" />
+            <text x="134" y="34" text-anchor="middle" font-size="10.5" font-weight="800" fill="#854d0e">GÜNLÜK HAYAT: SOLAR ŞARJ SİSTEMİ</text>
+
+            <!-- Güneş İkonu -->
+            <circle cx="48" cy="64" r="14" fill="#f59e0b" />
+            <g stroke="#f59e0b" stroke-width="2">
+              <line x1="48" y1="43" x2="48" y2="47" />
+              <line x1="48" y1="81" x2="48" y2="85" />
+              <line x1="27" y1="64" x2="31" y2="64" />
+              <line x1="65" y1="64" x2="69" y2="64" />
+            </g>
+
+            <!-- Solar Panel Çizimi -->
+            <polygon points="42,102 115,82 132,148 58,168" fill="#1d4ed8" stroke="#1e3a8a" stroke-width="2" />
+            <line x1="78" y1="92" x2="95" y2="158" stroke="#93c5fd" stroke-width="1.2" />
+            <line x1="50" y1="135" x2="123" y2="115" stroke="#93c5fd" stroke-width="1.2" />
+            <text x="86" y="186" text-anchor="middle" font-size="10" font-weight="800" fill="#1e3a8a">18.5V Solar Panel</text>
+
+            <!-- Kablo ve Power Station -->
+            <path d="M 126,125 Q 152,125 162,125" fill="none" stroke="#0f172a" stroke-width="2.5" />
+            <rect x="162" y="88" width="80" height="72" rx="8" fill="#1e293b" stroke="#0f172a" stroke-width="1.5" />
+            <rect x="172" y="98" width="60" height="22" rx="3" fill="#064e3b" />
+            <text x="202" y="113" text-anchor="middle" font-size="10" font-weight="800" fill="#34d399">12.8 V</text>
+            <text x="202" y="142" text-anchor="middle" font-size="9.5" font-weight="700" fill="#e2e8f0">LiFePO4</text>
+            <text x="202" y="153" text-anchor="middle" font-size="9" font-weight="600" fill="#94a3b8">Batarya</text>
+
+            <!-- Sağ: KVL Kapalı Çevrim Devre Şeması -->
+            <rect x="275" y="14" width="472" height="192" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="511" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">KIRCHHOFF GERİLİMLER YASASI (KVL) KAPALI ÇEVRİM ŞEMASI</text>
+
+            <!-- Kapalı Çevrim Çerçevesi (x: 345..685, y: 66..178) -->
+            <!-- Sol Kaynak: V_solar = 18.5V -->
+            <line x1="345" y1="66" x2="345" y2="104" stroke="#0f172a" stroke-width="2.2" />
+            <line x1="327" y1="104" x2="363" y2="104" stroke="#ef4444" stroke-width="3.2" />
+            <line x1="335" y1="116" x2="355" y2="116" stroke="#0284c7" stroke-width="3.2" />
+            <line x1="327" y1="128" x2="363" y2="128" stroke="#ef4444" stroke-width="3.2" />
+            <line x1="335" y1="140" x2="355" y2="140" stroke="#0284c7" stroke-width="3.2" />
+            <line x1="345" y1="140" x2="345" y2="178" stroke="#0f172a" stroke-width="2.2" />
+            <text x="316" y="100" font-size="11" font-weight="800" fill="#ef4444">+</text>
+            <text x="316" y="150" font-size="12" font-weight="800" fill="#0284c7">-</text>
+            <text x="310" y="125" text-anchor="end" font-size="10.5" font-weight="800" fill="#0f172a">18.5 V</text>
+
+            <!-- Üst Kol: Schottky Diyot (V_D = 0.5V) + Hat Direnci (R_hat = 0.8 Ohm) -->
+            <line x1="345" y1="66" x2="415" y2="66" stroke="#0f172a" stroke-width="2.2" />
+            <!-- Diyot -->
+            <polygon points="415,55 415,77 438,66" fill="#0284c7" stroke="#0369a1" stroke-width="1.5" />
+            <line x1="439" y1="55" x2="439" y2="77" stroke="#0f172a" stroke-width="3" />
+            <text x="427" y="49" text-anchor="middle" font-size="10" font-weight="800" fill="#0369a1">V_D = 0.5V</text>
+
+            <line x1="439" y1="66" x2="505" y2="66" stroke="#0f172a" stroke-width="2.2" />
+            <!-- Direnç R_hat -->
+            <path d="M 505,66 L 512,56 L 520,76 L 528,56 L 536,76 L 544,56 L 552,76 L 559,66" fill="none" stroke="#d97706" stroke-width="2.5" stroke-linejoin="round" />
+            <text x="532" y="49" text-anchor="middle" font-size="10" font-weight="800" fill="#b45309">R_hat = 0.8 Ω</text>
+
+            <line x1="559" y1="66" x2="685" y2="66" stroke="#0f172a" stroke-width="2.2" />
+
+            <!-- Sağ Kol: Batarya (V_bat = 12.8V) -->
+            <line x1="685" y1="66" x2="685" y2="108" stroke="#0f172a" stroke-width="2.2" />
+            <line x1="669" y1="108" x2="701" y2="108" stroke="#047857" stroke-width="3.2" />
+            <line x1="676" y1="120" x2="694" y2="120" stroke="#0f172a" stroke-width="3.2" />
+            <line x1="669" y1="132" x2="701" y2="132" stroke="#047857" stroke-width="3.2" />
+            <line x1="676" y1="144" x2="694" y2="144" stroke="#0f172a" stroke-width="3.2" />
+            <line x1="685" y1="144" x2="685" y2="178" stroke="#0f172a" stroke-width="2.2" />
+            <text x="706" y="106" font-size="11" font-weight="800" fill="#047857">+</text>
+            <text x="706" y="150" font-size="12" font-weight="800" fill="#0f172a">-</text>
+            <text x="706" y="128" font-size="10.5" font-weight="800" fill="#065f46">12.8 V</text>
+
+            <!-- Alt Dönüş Hattı -->
+            <line x1="345" y1="178" x2="685" y2="178" stroke="#0f172a" stroke-width="2.2" />
+
+            <!-- Saat Yönü Çevrim Oku -->
+            <path d="M 485,122 A 28,22 0 1,1 535,134" fill="none" stroke="#64748b" stroke-width="1.8" stroke-dasharray="4 3" />
+            <polygon points="532,129 541,136 530,138" fill="#64748b" />
+            <text x="512" y="126" text-anchor="middle" font-size="10.5" font-weight="800" fill="#334155">I = ? (KVL)</text>
+          </svg>
+        </div>
+
+        <!-- Etkileşimli Soru Cevap Kutuları -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <label for="q2a" class="text-xs font-bold text-slate-800">a) Devreden akan şarj akımı (I):</label>
+            <div class="flex items-center gap-1.5">
+              <input id="q2a" data-ans="6.5" data-tol="0.1" type="number" step="0.1" placeholder="?" class="answer-input w-24 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">A</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="q2b" class="text-xs font-bold text-slate-800">b) Kablo direnci (R<sub>hat</sub>) gerilim düşümü:</label>
+            <div class="flex items-center gap-1.5">
+              <input id="q2b" data-ans="5.2" data-tol="0.1" type="number" step="0.1" placeholder="?" class="answer-input w-24 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">V</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="sol-2" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1.5 leading-relaxed">
+          <div class="font-extrabold text-emerald-900">✓ Adım Adım KVL Çözümü:</div>
+          <p>1. <strong>Saat yönünde kapalı çevrim için KVL:</strong> <span class="font-mono-tech">+V_solar - V_D - (I · R_hat) - V_bat = 0</span></p>
+          <p>2. <strong>a Şıkkı:</strong> <span class="font-mono-tech">18.5 - 0.5 - (I · 0.8) - 12.8 = 0 &rArr; 5.2 - 0.8·I = 0 &rArr; I = 5.2 / 0.8 = <strong>6.5 A</strong></span></p>
+          <p>3. <strong>b Şıkkı:</strong> <span class="font-mono-tech">V_hat = I · R_hat = 6.5 A × 0.8 &Omega; = <strong>5.2 V</strong></span></p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SORU 3: LED AYDINLATMA VE DURUM GÖSTERGESİ DEVRESİ (KVL & KCL)        -->
+      <!-- ===================================================================== -->
+      <section class="question-block border border-slate-300 rounded-xl p-5 space-y-4 bg-white" data-q="3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold">SORU 3 (20 Puan)</span>
+            <span class="px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-900 text-xs font-bold">LED Uygulaması • KVL + KCL Birlikte</span>
+          </div>
+          <button type="button" onclick="toggleSolution(3)" class="no-print text-xs font-bold text-indigo-700 hover:text-indigo-900 underline">
+            Adım Adım Çözümü Göster / Gizle
+          </button>
+        </div>
+
+        <p class="text-sm text-slate-800 leading-relaxed">
+          <strong>Çift LED'li Akıllı Çalışma Lambası Devresi:</strong> <span class="font-mono-tech font-bold">V<sub>S</sub> = 12.0 V</span> DC adaptörle beslenen bir çalışma lambasında iki paralel kol bulunmaktadır. Birinci kolda cihazın açık olduğunu gösteren <strong>Kırmızı Durum LED'i</strong> (<span class="font-mono-tech font-bold text-rose-700">V<sub>F1</sub> = 2.0 V</span>) ve seri koruma direnci <span class="font-mono-tech font-bold">R<sub>1</sub> = 500 &Omega;</span>; ikinci kolda ise masayı aydınlatan yüksek güçlü <strong>Beyaz LED</strong> (<span class="font-mono-tech font-bold text-sky-700">V<sub>F2</sub> = 3.2 V</span>) ve seri koruma direnci <span class="font-mono-tech font-bold">R<sub>2</sub> = 220 &Omega;</span> yer almaktadır.
+        </p>
+
+        <!-- LED Devre Şeması SVG -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <svg viewBox="0 0 760 225" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="10" width="736" height="205" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="380" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">PARALEL İKİ KOLLU LED AYDINLATMA DEVRE ŞEMASI (12.0 V DC)</text>
+
+            <!-- Sol 12V DC Kaynak -->
+            <line x1="120" y1="54" x2="120" y2="105" stroke="#0f172a" stroke-width="2.2" />
+            <line x1="100" y1="105" x2="140" y2="105" stroke="#ef4444" stroke-width="3.5" />
+            <line x1="110" y1="118" x2="130" y2="118" stroke="#0284c7" stroke-width="3.5" />
+            <line x1="100" y1="131" x2="140" y2="131" stroke="#ef4444" stroke-width="3.5" />
+            <line x1="110" y1="144" x2="130" y2="144" stroke="#0284c7" stroke-width="3.5" />
+            <line x1="120" y1="144" x2="120" y2="195" stroke="#0f172a" stroke-width="2.2" />
+            <text x="90" y="102" font-size="12" font-weight="800" fill="#ef4444">+</text>
+            <text x="86" y="128" text-anchor="end" font-size="11.5" font-weight="800" fill="#0f172a">V_S = 12.0 V</text>
+
+            <!-- Üst Ana Hat ve P Düğümü -->
+            <line x1="120" y1="54" x2="610" y2="54" stroke="#ef4444" stroke-width="2.5" />
+            <polygon points="240,48 256,54 240,60" fill="#0f172a" />
+            <text x="248" y="43" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">I_toplam = ?</text>
+
+            <!-- P Düğümü -->
+            <circle cx="380" cy="54" r="6" fill="#0f172a" />
+            <text x="380" y="42" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0369a1">P Düğümü (KCL)</text>
+
+            <!-- KOL 1 (x = 380): R1 = 500 Ohm + Kırmızı LED (VF1 = 2.0V) -->
+            <line x1="380" y1="54" x2="380" y2="74" stroke="#0f172a" stroke-width="2.2" />
+            <polygon points="374,64 380,74 386,64" fill="#dc2626" />
+            <text x="366" y="72" text-anchor="end" font-size="10.5" font-weight="800" fill="#dc2626">I_1 = ?</text>
+
+            <path d="M 380,74 L 371,80 L 389,87 L 371,94 L 389,101 L 371,108 L 380,114" fill="none" stroke="#d97706" stroke-width="2.3" stroke-linejoin="round" />
+            <text x="364" y="98" text-anchor="end" font-size="10.5" font-weight="800" fill="#b45309">R₁ = 500 Ω</text>
+
+            <line x1="380" y1="114" x2="380" y2="136" stroke="#0f172a" stroke-width="2.2" />
+            <!-- Kırmızı LED Sembolü -->
+            <polygon points="368,136 392,136 380,158" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" />
+            <line x1="368" y1="159" x2="392" y2="159" stroke="#0f172a" stroke-width="2.8" />
+            <path d="M 396,140 L 406,132 M 398,148 L 408,140" stroke="#ef4444" stroke-width="1.8" stroke-linecap="round" />
+            <text x="362" y="150" text-anchor="end" font-size="10" font-weight="800" fill="#b91c1c">Kırmızı LED</text>
+            <text x="362" y="162" text-anchor="end" font-size="10" font-weight="700" fill="#b91c1c">(V_F1 = 2.0 V)</text>
+            <line x1="380" y1="159" x2="380" y2="195" stroke="#0f172a" stroke-width="2.2" />
+
+            <!-- KOL 2 (x = 610): R2 = 220 Ohm + Beyaz LED (VF2 = 3.2V) -->
+            <line x1="610" y1="54" x2="610" y2="74" stroke="#0f172a" stroke-width="2.2" />
+            <polygon points="604,64 610,74 616,64" fill="#0284c7" />
+            <text x="596" y="72" text-anchor="end" font-size="10.5" font-weight="800" fill="#0284c7">I_2 = ?</text>
+
+            <path d="M 610,74 L 601,80 L 619,87 L 601,94 L 619,101 L 601,108 L 610,114" fill="none" stroke="#d97706" stroke-width="2.3" stroke-linejoin="round" />
+            <text x="594" y="98" text-anchor="end" font-size="10.5" font-weight="800" fill="#b45309">R₂ = 220 Ω</text>
+
+            <line x1="610" y1="114" x2="610" y2="136" stroke="#0f172a" stroke-width="2.2" />
+            <!-- Beyaz LED Sembolü -->
+            <polygon points="598,136 622,136 610,158" fill="#38bdf8" stroke="#0369a1" stroke-width="1.5" />
+            <line x1="598" y1="159" x2="622" y2="159" stroke="#0f172a" stroke-width="2.8" />
+            <path d="M 626,140 L 636,132 M 628,148 L 638,140" stroke="#0284c7" stroke-width="1.8" stroke-linecap="round" />
+            <text x="592" y="150" text-anchor="end" font-size="10" font-weight="800" fill="#0369a1">Beyaz LED</text>
+            <text x="592" y="162" text-anchor="end" font-size="10" font-weight="700" fill="#0369a1">(V_F2 = 3.2 V)</text>
+            <line x1="610" y1="159" x2="610" y2="195" stroke="#0f172a" stroke-width="2.2" />
+
+            <!-- Alt GND Hattı -->
+            <line x1="120" y1="195" x2="610" y2="195" stroke="#0284c7" stroke-width="2.5" />
+            <text x="155" y="188" font-size="10" font-weight="800" fill="#0369a1">GND (0 V)</text>
+          </svg>
+        </div>
+
+        <!-- Etkileşimli Soru Cevap Kutuları -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <label for="q3a" class="text-xs font-bold text-slate-800">a) Kırmızı LED akımı (I<sub>1</sub>):</label>
+            <div class="flex items-center gap-1">
+              <input id="q3a" data-ans="20" data-tol="0.5" type="number" step="0.5" placeholder="?" class="answer-input w-20 px-2 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">mA</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="q3b" class="text-xs font-bold text-slate-800">b) Beyaz LED akımı (I<sub>2</sub>):</label>
+            <div class="flex items-center gap-1">
+              <input id="q3b" data-ans="40" data-tol="0.5" type="number" step="0.5" placeholder="?" class="answer-input w-20 px-2 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">mA</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="q3c" class="text-xs font-bold text-slate-800">c) Toplam akım (I<sub>toplam</sub>):</label>
+            <div class="flex items-center gap-1">
+              <input id="q3c" data-ans="60" data-tol="0.5" type="number" step="0.5" placeholder="?" class="answer-input w-20 px-2 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">mA</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="sol-3" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1.5 leading-relaxed">
+          <div class="font-extrabold text-emerald-900">✓ Adım Adım KVL + KCL Çözümü:</div>
+          <p>1. <strong>Sol Çevrim (KVL):</strong> <span class="font-mono-tech">12.0 - I₁·500 - 2.0 = 0 &rArr; I₁ = 10.0 V / 500 &Omega; = 0.020 A = <strong>20 mA</strong></span></p>
+          <p>2. <strong>Dış Çevrim (KVL):</strong> <span class="font-mono-tech">12.0 - I₂·220 - 3.2 = 0 &rArr; I₂ = 8.8 V / 220 &Omega; = 0.040 A = <strong>40 mA</strong></span></p>
+          <p>3. <strong>P Düğümünde KCL:</strong> <span class="font-mono-tech">I_toplam = I₁ + I₂ = 20 mA + 40 mA = <strong>60 mA</strong></span></p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SORU 4: ZAMANA BAĞLI AKIM DEĞİŞİM GRAFİĞİ I(t) İLE KCL ANALİZİ        -->
+      <!-- ===================================================================== -->
+      <section class="question-block border border-slate-300 rounded-xl p-5 space-y-4 bg-white" data-q="4">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold">SORU 4 (20 Puan)</span>
+            <span class="px-2.5 py-0.5 rounded bg-indigo-100 text-indigo-900 text-xs font-bold">Zamana Bağlı Akım Grafiği I(t) • KCL</span>
+          </div>
+          <button type="button" onclick="toggleSolution(4)" class="no-print text-xs font-bold text-indigo-700 hover:text-indigo-900 underline">
+            Adım Adım Çözümü Göster / Gizle
+          </button>
+        </div>
+
+        <p class="text-sm text-slate-800 leading-relaxed">
+          <strong>Akıllı Ev Güneş Enerjisi Yönetim Düğümü:</strong> Bir evin enerji dağıtım düğümünde (B düğümü), çatıdaki güneş panelinden gelen <span class="font-mono-tech font-bold text-sky-700">i<sub>solar</sub>(t)</span> akımı, ev aletlerinin çektiği <span class="font-mono-tech font-bold text-amber-700">i<sub>ev</sub>(t)</span> akımı ve batarya hattı akımı <span class="font-mono-tech font-bold text-emerald-700">i<sub>bat</sub>(t)</span> arasında her an <span class="font-mono-tech font-bold">i<sub>solar</sub>(t) = i<sub>ev</sub>(t) + i<sub>bat</sub>(t)</span> (KCL) bağıntısı geçerlidir (<span class="font-mono-tech">i<sub>bat</sub> &gt; 0</span> şarj, <span class="font-mono-tech">i<sub>bat</sub> &lt; 0</span> deşarj yönüdür). Aşağıdaki <span class="font-mono-tech font-bold">I(t)</span> grafiğini inceleyerek istenen anlardaki batarya akımını bulunuz.
+        </p>
+
+        <!-- Sol Düğüm Şeması + Sağ Etkileşimli I(t) Grafiği -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3 items-center">
+          <!-- Düğüm Şeması (4 birim) -->
+          <div class="lg:col-span-4 bg-white rounded-lg border border-slate-200 p-2.5">
+            <svg viewBox="0 0 240 190" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+              <text x="120" y="18" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">B DÜĞÜMÜ KCL MODELİ</text>
+              <!-- Giren i_solar(t) -->
+              <line x1="18" y1="95" x2="115" y2="95" stroke="#0284c7" stroke-width="3" />
+              <polygon points="75,89 90,95 75,101" fill="#0284c7" />
+              <text x="62" y="82" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0369a1">i_solar(t)</text>
+
+              <!-- B Düğümü -->
+              <circle cx="120" cy="95" r="8" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" />
+              <text x="120" y="76" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0f172a">B</text>
+
+              <!-- Çıkan i_ev(t) -->
+              <polyline points="120,95 155,50 225,50" fill="none" stroke="#d97706" stroke-width="2.5" />
+              <polygon points="185,44 198,50 185,56" fill="#d97706" />
+              <text x="190" y="38" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b45309">i_ev(t)</text>
+
+              <!-- Çıkan i_bat(t) -->
+              <polyline points="120,95 155,145 225,145" fill="none" stroke="#10b981" stroke-width="2.5" />
+              <polygon points="185,139 198,145 185,151" fill="#10b981" />
+              <text x="190" y="164" text-anchor="middle" font-size="10.5" font-weight="800" fill="#047857">i_bat(t) = ?</text>
+
+              <text x="120" y="182" text-anchor="middle" font-size="9" font-weight="700" fill="#64748b">i_bat(t) = i_solar(t) - i_ev(t)</text>
+            </svg>
+          </div>
+
+          <!-- Etkileşimli I(t) Grafiği (8 birim) -->
+          <div class="lg:col-span-8 bg-white rounded-lg border border-slate-200 p-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1 px-1">
+              <span class="text-[11px] font-extrabold text-slate-800">Zamana Bağlı Akım Değişim Grafiği — I(t) [Amper]</span>
+              <span id="graph-readout-4" class="no-print text-[10.5px] font-mono-tech font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
+                Grafik üzerine gelerek t değerini okuyun
+              </span>
+            </div>
+            <svg id="svg-graph-4" viewBox="0 0 480 205" class="interactive-graph-svg w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+              <!-- Izgara ve Eksenler (x: 50..450 -> 40px/saat, y: 175 - I*11 -> 0A at y=175, 14A at y=21) -->
+              <g stroke="#e2e8f0" stroke-width="1">
+                <!-- Yatay I çizgileri (0, 2, 4, 6, 8, 10, 12, 14 A) -->
+                <line x1="50" y1="175" x2="450" y2="175" stroke="#64748b" stroke-width="1.5" />
+                <line x1="50" y1="153" x2="450" y2="153" />
+                <line x1="50" y1="131" x2="450" y2="131" />
+                <line x1="50" y1="109" x2="450" y2="109" />
+                <line x1="50" y1="87" x2="450" y2="87" />
+                <line x1="50" y1="65" x2="450" y2="65" />
+                <line x1="50" y1="43" x2="450" y2="43" />
+                <line x1="50" y1="21" x2="450" y2="21" />
+                <!-- Dikey t çizgileri (0, 2, 4, 6, 8, 10 saat) -->
+                <line x1="50" y1="18" x2="50" y2="175" stroke="#64748b" stroke-width="1.5" />
+                <line x1="130" y1="18" x2="130" y2="175" />
+                <line x1="210" y1="18" x2="210" y2="175" />
+                <line x1="290" y1="18" x2="290" y2="175" />
+                <line x1="370" y1="18" x2="370" y2="175" />
+                <line x1="450" y1="18" x2="450" y2="175" />
+              </g>
+
+              <!-- Y Ekseni Etiketleri -->
+              <g font-size="9.5" font-weight="700" fill="#475569" text-anchor="end">
+                <text x="44" y="178">0 A</text>
+                <text x="44" y="156">2</text>
+                <text x="44" y="134">4</text>
+                <text x="44" y="112">6</text>
+                <text x="44" y="90">8</text>
+                <text x="44" y="68">10</text>
+                <text x="44" y="46">12</text>
+                <text x="44" y="24">14 A</text>
+              </g>
+
+              <!-- X Ekseni Etiketleri -->
+              <g font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">
+                <text x="50" y="191">0s</text>
+                <text x="130" y="191">2s</text>
+                <text x="210" y="191">4s</text>
+                <text x="290" y="191">6s</text>
+                <text x="370" y="191">8s</text>
+                <text x="450" y="191">10s (t)</text>
+              </g>
+
+              <!-- Eğri 1: i_solar(t) (Mavi) -> (0,0), (2,6), (4,12), (6,12), (8,4), (10,0) -->
+              <polyline points="50,175 130,109 210,43 290,43 370,131 450,175" fill="none" stroke="#0284c7" stroke-width="2.8" />
+              <g fill="#0284c7">
+                <circle cx="50" cy="175" r="3.5" />
+                <circle cx="130" cy="109" r="3.5" />
+                <circle cx="210" cy="43" r="4" />
+                <circle cx="290" cy="43" r="3.5" />
+                <circle cx="370" cy="131" r="4" />
+                <circle cx="450" cy="175" r="3.5" />
+              </g>
+
+              <!-- Eğri 2: i_ev(t) (Turuncu Kesikli) -> (0,4), (2,4), (4,4), (6,8), (8,10), (10,6) -->
+              <polyline points="50,131 130,131 210,131 290,87 370,65 450,109" fill="none" stroke="#d97706" stroke-width="2.6" stroke-dasharray="6 3" />
+              <g fill="#d97706">
+                <circle cx="50" cy="131" r="3.5" />
+                <circle cx="130" cy="131" r="3.5" />
+                <circle cx="210" cy="131" r="4" />
+                <circle cx="290" cy="87" r="3.5" />
+                <circle cx="370" cy="65" r="4" />
+                <circle cx="450" cy="109" r="3.5" />
+              </g>
+
+              <!-- Lejant -->
+              <rect x="285" y="16" width="160" height="22" rx="4" fill="#f8fafc" stroke="#cbd5e1" />
+              <line x1="292" y1="27" x2="310" y2="27" stroke="#0284c7" stroke-width="2.5" />
+              <text x="314" y="30" font-size="9" font-weight="800" fill="#0369a1">i_solar(t)</text>
+              <line x1="368" y1="27" x2="386" y2="27" stroke="#d97706" stroke-width="2.5" stroke-dasharray="4 2" />
+              <text x="390" y="30" font-size="9" font-weight="800" fill="#b45309">i_ev(t)</text>
+
+              <!-- Etkileşimli İmleç Çizgisi -->
+              <line id="cursor-line-4" x1="210" y1="18" x2="210" y2="175" stroke="#6366f1" stroke-width="1.5" stroke-dasharray="3 3" opacity="0" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Etkileşimli Soru Cevap Kutuları -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <label for="q4a" class="text-xs font-bold text-slate-800">a) t = 4 saat anında batarya akımı i<sub>bat</sub>(4):</label>
+            <div class="flex items-center gap-1.5">
+              <input id="q4a" data-ans="8" data-tol="0.2" type="number" step="0.5" placeholder="?" class="answer-input w-24 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">A</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="q4b" class="text-xs font-bold text-slate-800">b) t = 8 saat anında i<sub>bat</sub>(8) (Deşarj ise -):</label>
+            <div class="flex items-center gap-1.5">
+              <input id="q4b" data-ans="-6" data-tol="0.2" type="number" step="0.5" placeholder="?" class="answer-input w-24 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">A</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="sol-4" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1.5 leading-relaxed">
+          <div class="font-extrabold text-emerald-900">✓ Adım Adım Grafik + KCL Çözümü:</div>
+          <p>1. <strong>a Şıkkı (t = 4 saat):</strong> Grafikten <span class="font-mono-tech">i_solar(4) = 12 A</span> ve <span class="font-mono-tech">i_ev(4) = 4 A</span> okunur. KCL gereği <span class="font-mono-tech">i_bat(4) = 12 - 4 = <strong>+8 A</strong></span> (batarya 8 A ile şarj olmaktadır).</p>
+          <p>2. <strong>b Şıkkı (t = 8 saat):</strong> Grafikten <span class="font-mono-tech">i_solar(8) = 4 A</span> ve <span class="font-mono-tech">i_ev(8) = 10 A</span> okunur. KCL gereği <span class="font-mono-tech">i_bat(8) = 4 - 10 = <strong>-6 A</strong></span> (güneş yetersiz olduğu için batarya 6 A vererek eve destek olmaktadır).</p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SORU 5: ZAMANA BAĞLI VOLTAJ DEĞİŞİM GRAFİĞİ V(t) İLE KVL ANALİZİ      -->
+      <!-- ===================================================================== -->
+      <section class="question-block border border-slate-300 rounded-xl p-5 space-y-4 bg-white" data-q="5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold">SORU 5 (15 Puan)</span>
+            <span class="px-2.5 py-0.5 rounded bg-rose-100 text-rose-900 text-xs font-bold">Zamana Bağlı Voltaj Grafiği V(t) • KVL</span>
+          </div>
+          <button type="button" onclick="toggleSolution(5)" class="no-print text-xs font-bold text-indigo-700 hover:text-indigo-900 underline">
+            Adım Adım Çözümü Göster / Gizle
+          </button>
+        </div>
+
+        <p class="text-sm text-slate-800 leading-relaxed">
+          <strong>Sensör Besleme RC Filtre Çevrimi:</strong> Bir endüstriyel sensör kartında giriş kaynağı <span class="font-mono-tech font-bold text-sky-700">V<sub>kaynak</sub>(t)</span>, seri koruma direnci <span class="font-mono-tech font-bold">R</span> ve bellek yedekleme kondansatörü <span class="font-mono-tech font-bold">C</span> tek bir kapalı çevrim oluşturmaktadır. Kirchhoff'un Gerilimler Yasası'na (KVL) göre her <span class="font-mono-tech">t</span> anında <span class="font-mono-tech font-bold">V<sub>kaynak</sub>(t) - V<sub>R</sub>(t) - V<sub>C</sub>(t) = 0</span> bağıntısı sağlanır. Aşağıdaki <span class="font-mono-tech font-bold">V(t)</span> grafiğinden yararlanarak istenen anlardaki kondansatör gerilimini hesaplayınız.
+        </p>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3 items-center">
+          <!-- Kapalı Çevrim Şeması (4 birim) -->
+          <div class="lg:col-span-4 bg-white rounded-lg border border-slate-200 p-2.5">
+            <svg viewBox="0 0 240 190" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+              <text x="120" y="18" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a">RC KAPALI ÇEVRİM (KVL)</text>
+
+              <!-- Sol Kaynak V_kaynak(t) -->
+              <line x1="48" y1="42" x2="48" y2="78" stroke="#0f172a" stroke-width="2" />
+              <circle cx="48" cy="95" r="17" fill="#eff6ff" stroke="#0284c7" stroke-width="2" />
+              <text x="48" y="99" text-anchor="middle" font-size="10" font-weight="800" fill="#0369a1">V_k(t)</text>
+              <line x1="48" y1="112" x2="48" y2="152" stroke="#0f172a" stroke-width="2" />
+
+              <!-- Üst Direnç V_R(t) -->
+              <line x1="48" y1="42" x2="95" y2="42" stroke="#0f172a" stroke-width="2" />
+              <path d="M 95,42 L 101,34 L 108,50 L 115,34 L 122,50 L 129,34 L 136,50 L 142,42" fill="none" stroke="#dc2626" stroke-width="2.2" />
+              <text x="118" y="29" text-anchor="middle" font-size="10" font-weight="800" fill="#b91c1c">+ V_R(t) -</text>
+              <line x1="142" y1="42" x2="195" y2="42" stroke="#0f172a" stroke-width="2" />
+
+              <!-- Sağ Kondansatör V_C(t) -->
+              <line x1="195" y1="42" x2="195" y2="88" stroke="#0f172a" stroke-width="2" />
+              <line x1="181" y1="88" x2="209" y2="88" stroke="#7c3aed" stroke-width="3" />
+              <line x1="181" y1="98" x2="209" y2="98" stroke="#7c3aed" stroke-width="3" />
+              <line x1="195" y1="98" x2="195" y2="152" stroke="#0f172a" stroke-width="2" />
+              <text x="174" y="96" text-anchor="end" font-size="10" font-weight="800" fill="#6d28d9">V_C(t) = ?</text>
+
+              <!-- Alt Hat -->
+              <line x1="48" y1="152" x2="195" y2="152" stroke="#0f172a" stroke-width="2" />
+              <text x="120" y="177" text-anchor="middle" font-size="9" font-weight="700" fill="#64748b">V_C(t) = V_kaynak(t) - V_R(t)</text>
+            </svg>
+          </div>
+
+          <!-- Etkileşimli V(t) Grafiği (8 birim) -->
+          <div class="lg:col-span-8 bg-white rounded-lg border border-slate-200 p-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1 px-1">
+              <span class="text-[11px] font-extrabold text-slate-800">Zamana Bağlı Voltaj Değişim Grafiği — V(t) [Volt]</span>
+              <span id="graph-readout-5" class="no-print text-[10.5px] font-mono-tech font-bold text-rose-700 bg-rose-50 px-2 py-0.5 rounded">
+                Grafik üzerine gelerek t değerini okuyun
+              </span>
+            </div>
+            <svg id="svg-graph-5" viewBox="0 0 480 205" class="interactive-graph-svg w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+              <!-- Izgara: x: 50..450 (8px/ms), y: 0V at y=140, each 2V = 22px (-4V at y=184, +10V at y=30) -->
+              <g stroke="#e2e8f0" stroke-width="1">
+                <line x1="50" y1="184" x2="450" y2="184" />
+                <line x1="50" y1="162" x2="450" y2="162" />
+                <line x1="50" y1="140" x2="450" y2="140" stroke="#64748b" stroke-width="1.6" />
+                <line x1="50" y1="118" x2="450" y2="118" />
+                <line x1="50" y1="96" x2="450" y2="96" />
+                <line x1="50" y1="74" x2="450" y2="74" />
+                <line x1="50" y1="52" x2="450" y2="52" />
+                <line x1="50" y1="30" x2="450" y2="30" />
+
+                <!-- Dikey ms çizgileri (0, 10, 20, 30, 40, 50 ms) -->
+                <line x1="50" y1="22" x2="50" y2="184" stroke="#64748b" stroke-width="1.5" />
+                <line x1="130" y1="22" x2="130" y2="184" />
+                <line x1="210" y1="22" x2="210" y2="184" />
+                <line x1="290" y1="22" x2="290" y2="184" />
+                <line x1="370" y1="22" x2="370" y2="184" />
+                <line x1="450" y1="22" x2="450" y2="184" />
+              </g>
+
+              <!-- Y Ekseni Etiketleri -->
+              <g font-size="9.5" font-weight="700" fill="#475569" text-anchor="end">
+                <text x="44" y="187">-4 V</text>
+                <text x="44" y="165">-2</text>
+                <text x="44" y="143">0 V</text>
+                <text x="44" y="121">2</text>
+                <text x="44" y="99">4</text>
+                <text x="44" y="77">6</text>
+                <text x="44" y="55">8</text>
+                <text x="44" y="33">10 V</text>
+              </g>
+
+              <!-- X Ekseni Etiketleri -->
+              <g font-size="9.5" font-weight="700" fill="#475569" text-anchor="middle">
+                <text x="50" y="198">0 ms</text>
+                <text x="130" y="198">10</text>
+                <text x="210" y="198">20</text>
+                <text x="290" y="198">30</text>
+                <text x="370" y="198">40</text>
+                <text x="450" y="198">50 ms (t)</text>
+              </g>
+
+              <!-- Eğri 1: V_kaynak(t) (Mavi) -> (0,0), (10,10), (30,10), (40,4), (50,4) -->
+              <polyline points="50,140 130,30 290,30 370,96 450,96" fill="none" stroke="#0284c7" stroke-width="2.8" />
+              <g fill="#0284c7">
+                <circle cx="50" cy="140" r="3.5" />
+                <circle cx="130" cy="30" r="3.5" />
+                <circle cx="210" cy="30" r="4" />
+                <circle cx="290" cy="30" r="3.5" />
+                <circle cx="370" cy="96" r="3.5" />
+                <circle cx="450" cy="96" r="4" />
+              </g>
+
+              <!-- Eğri 2: V_R(t) (Kırmızı Kesikli) -> (0,0), (10,6), (20,3), (30,1), (40,-3), (50,-1) -->
+              <polyline points="50,140 130,74 210,107 290,129 370,173 450,151" fill="none" stroke="#dc2626" stroke-width="2.6" stroke-dasharray="6 3" />
+              <g fill="#dc2626">
+                <circle cx="50" cy="140" r="3.5" />
+                <circle cx="130" cy="74" r="3.5" />
+                <circle cx="210" cy="107" r="4" />
+                <circle cx="290" cy="129" r="3.5" />
+                <circle cx="370" cy="173" r="3.5" />
+                <circle cx="450" cy="151" r="4" />
+              </g>
+
+              <!-- Lejant -->
+              <rect x="268" y="14" width="178" height="22" rx="4" fill="#f8fafc" stroke="#cbd5e1" />
+              <line x1="275" y1="25" x2="293" y2="25" stroke="#0284c7" stroke-width="2.5" />
+              <text x="297" y="28" font-size="9" font-weight="800" fill="#0369a1">V_kaynak(t)</text>
+              <line x1="368" y1="25" x2="386" y2="25" stroke="#dc2626" stroke-width="2.5" stroke-dasharray="4 2" />
+              <text x="390" y="28" font-size="9" font-weight="800" fill="#b91c1c">V_R(t)</text>
+
+              <!-- Etkileşimli İmleç Çizgisi -->
+              <line id="cursor-line-5" x1="210" y1="22" x2="210" y2="184" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="3 3" opacity="0" />
+            </svg>
+          </div>
+        </div>
+
+        <!-- Etkileşimli Soru Cevap Kutuları -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <label for="q5a" class="text-xs font-bold text-slate-800">a) t = 20 ms anında kondansatör gerilimi V<sub>C</sub>(20):</label>
+            <div class="flex items-center gap-1.5">
+              <input id="q5a" data-ans="7" data-tol="0.2" type="number" step="0.5" placeholder="?" class="answer-input w-24 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">V</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="q5b" class="text-xs font-bold text-slate-800">b) t = 50 ms anında kondansatör gerilimi V<sub>C</sub>(50):</label>
+            <div class="flex items-center gap-1.5">
+              <input id="q5b" data-ans="5" data-tol="0.2" type="number" step="0.5" placeholder="?" class="answer-input w-24 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">V</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="sol-5" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1.5 leading-relaxed">
+          <div class="font-extrabold text-emerald-900">✓ Adım Adım Grafik + KVL Çözümü:</div>
+          <p>1. <strong>a Şıkkı (t = 20 ms):</strong> Grafikten <span class="font-mono-tech">V_kaynak(20) = 10 V</span> ve <span class="font-mono-tech">V_R(20) = 3 V</span> okunur. KVL gereği <span class="font-mono-tech">V_C(20) = 10 - 3 = <strong>7.0 V</strong></span>.</p>
+          <p>2. <strong>b Şıkkı (t = 50 ms):</strong> Grafikten <span class="font-mono-tech">V_kaynak(50) = 4 V</span> ve <span class="font-mono-tech">V_R(50) = -1 V</span> okunur. KVL gereği <span class="font-mono-tech">V_C(50) = 4 - (-1) = <strong>5.0 V</strong></span> (kondansatör gerilimi kaynak geriliminden büyük olduğu için direnç üzerinden ters yönde deşarj olur).</p>
+        </div>
+      </section>
+
+      <!-- ===================================================================== -->
+      <!-- SORU 6: İKİ GÖZLÜ UPS / MODEM YEDEKLEME DEVRESİ (KVL & KCL)           -->
+      <!-- ===================================================================== -->
+      <section class="question-block border border-slate-300 rounded-xl p-5 space-y-4 bg-white" data-q="6">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-extrabold">SORU 6 (15 Puan)</span>
+            <span class="px-2.5 py-0.5 rounded bg-purple-100 text-purple-900 text-xs font-bold">Çift Çevrimli Devre • KVL + KCL Birlikte</span>
+          </div>
+          <button type="button" onclick="toggleSolution(6)" class="no-print text-xs font-bold text-indigo-700 hover:text-indigo-900 underline">
+            Adım Adım Çözümü Göster / Gizle
+          </button>
+        </div>
+
+        <p class="text-sm text-slate-800 leading-relaxed">
+          <strong>Wi-Fi Modem Kesintisiz Güç Kaynağı (Mini UPS) Devresi:</strong> Elektrik kesintilerinde internetin kopmaması için tasarlanan mini UPS devresinde sol kolda <span class="font-mono-tech font-bold">V<sub>1</sub> = 12.0 V</span> şebeke adaptörü (<span class="font-mono-tech font-bold">R<sub>1</sub> = 2 &Omega;</span>), sağ kolda <span class="font-mono-tech font-bold">V<sub>2</sub> = 9.0 V</span> yedek Li-ion batarya (<span class="font-mono-tech font-bold">R<sub>2</sub> = 3 &Omega;</span>) ve orta ortak kolda ise <span class="font-mono-tech font-bold">R<sub>L</sub> = 6 &Omega;</span> eşdeğer direncine sahip Wi-Fi modem bulunmaktadır. Alt hattı referans (<span class="font-mono-tech">0 V</span>) alarak üst ortak <strong>M düğümü</strong> için KCL ve iki göz için KVL uygulayınız.
+        </p>
+
+        <!-- Çift Gözlü Devre Şeması SVG -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+          <svg viewBox="0 0 760 215" class="w-full h-auto" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="10" width="736" height="195" rx="10" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+            <text x="380" y="30" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">İKİ GÖZLÜ (ÇİFT BESLEMELİ) MİNİ UPS DEVRE ŞEMASI</text>
+
+            <!-- Sol Göz (x: 140..380) -->
+            <!-- V1 = 12V -->
+            <line x1="140" y1="54" x2="140" y2="104" stroke="#0f172a" stroke-width="2.2" />
+            <line x1="122" y1="104" x2="158" y2="104" stroke="#ef4444" stroke-width="3.5" />
+            <line x1="130" y1="118" x2="150" y2="118" stroke="#0284c7" stroke-width="3.5" />
+            <line x1="140" y1="118" x2="140" y2="185" stroke="#0f172a" stroke-width="2.2" />
+            <text x="112" y="102" font-size="12" font-weight="800" fill="#ef4444">+</text>
+            <text x="108" y="116" text-anchor="end" font-size="11" font-weight="800" fill="#0f172a">V₁ = 12.0 V</text>
+            <text x="108" y="130" text-anchor="end" font-size="9.5" font-weight="600" fill="#64748b">(Adaptör)</text>
+
+            <!-- R1 = 2 Ohm -->
+            <line x1="140" y1="54" x2="215" y2="54" stroke="#0f172a" stroke-width="2.2" />
+            <path d="M 215,54 L 222,45 L 230,63 L 238,45 L 246,63 L 254,45 L 262,63 L 269,54" fill="none" stroke="#d97706" stroke-width="2.4" />
+            <text x="242" y="40" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b45309">R₁ = 2 Ω</text>
+            <line x1="269" y1="54" x2="380" y2="54" stroke="#0f172a" stroke-width="2.2" />
+            <polygon points="315,48 330,54 315,60" fill="#0284c7" />
+            <text x="322" y="42" text-anchor="middle" font-size="10.5" font-weight="800" fill="#0369a1">I₁</text>
+
+            <!-- Orta Ortak Kol (x = 380): M Düğümü ve Modem Yükü RL = 6 Ohm -->
+            <circle cx="380" cy="54" r="6.5" fill="#0f172a" stroke="#38bdf8" stroke-width="2.5" />
+            <text x="380" y="41" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">M Düğümü (V_M = ?)</text>
+
+            <line x1="380" y1="54" x2="380" y2="86" stroke="#0f172a" stroke-width="2.2" />
+            <polygon points="374,70 380,82 386,70" fill="#10b981" />
+            <text x="366" y="79" text-anchor="end" font-size="10.5" font-weight="800" fill="#047857">I_L</text>
+
+            <path d="M 380,86 L 370,93 L 390,101 L 370,109 L 390,117 L 370,125 L 390,133 L 380,140" fill="none" stroke="#059669" stroke-width="2.6" />
+            <text x="362" y="114" text-anchor="end" font-size="10.5" font-weight="800" fill="#065f46">R_L = 6 Ω</text>
+            <text x="362" y="128" text-anchor="end" font-size="9.5" font-weight="600" fill="#64748b">(Modem)</text>
+            <line x1="380" y1="140" x2="380" y2="185" stroke="#0f172a" stroke-width="2.2" />
+
+            <!-- Sağ Göz (x: 380..620) -->
+            <!-- R2 = 3 Ohm -->
+            <line x1="380" y1="54" x2="490" y2="54" stroke="#0f172a" stroke-width="2.2" />
+            <polygon points="445,48 430,54 445,60" fill="#7c3aed" />
+            <text x="438" y="42" text-anchor="middle" font-size="10.5" font-weight="800" fill="#6d28d9">I₂</text>
+
+            <path d="M 490,54 L 497,45 L 505,63 L 513,45 L 521,63 L 529,45 L 537,63 L 544,54" fill="none" stroke="#d97706" stroke-width="2.4" />
+            <text x="517" y="40" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b45309">R₂ = 3 Ω</text>
+            <line x1="544" y1="54" x2="620" y2="54" stroke="#0f172a" stroke-width="2.2" />
+
+            <!-- V2 = 9V -->
+            <line x1="620" y1="54" x2="620" y2="104" stroke="#0f172a" stroke-width="2.2" />
+            <line x1="602" y1="104" x2="638" y2="104" stroke="#7c3aed" stroke-width="3.5" />
+            <line x1="610" y1="118" x2="630" y2="118" stroke="#0f172a" stroke-width="3.5" />
+            <line x1="620" y1="118" x2="620" y2="185" stroke="#0f172a" stroke-width="2.2" />
+            <text x="646" y="102" font-size="12" font-weight="800" fill="#7c3aed">+</text>
+            <text x="648" y="116" font-size="11" font-weight="800" fill="#0f172a">V₂ = 9.0 V</text>
+            <text x="648" y="130" font-size="9.5" font-weight="600" fill="#64748b">(Yedek Batarya)</text>
+
+            <!-- Alt Referans Hattı (0V) -->
+            <line x1="140" y1="185" x2="620" y2="185" stroke="#0284c7" stroke-width="2.5" />
+            <text x="205" y="178" font-size="10" font-weight="800" fill="#0369a1">Referans Düğümü (0 V)</text>
+          </svg>
+        </div>
+
+        <!-- Etkileşimli Soru Cevap Kutuları -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+          <div class="flex items-center justify-between gap-2">
+            <label for="q6a" class="text-xs font-bold text-slate-800">a) Modem uçlarındaki gerilim (V<sub>M</sub>):</label>
+            <div class="flex items-center gap-1.5">
+              <input id="q6a" data-ans="9" data-tol="0.1" type="number" step="0.1" placeholder="?" class="answer-input w-24 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">V</span>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <label for="q6b" class="text-xs font-bold text-slate-800">b) Yedek bataryadan çekilen akım (I<sub>2</sub>):</label>
+            <div class="flex items-center gap-1.5">
+              <input id="q6b" data-ans="0" data-tol="0.05" type="number" step="0.1" placeholder="?" class="answer-input w-24 px-2.5 py-1.5 rounded-lg border-2 border-slate-300 text-right font-mono-tech text-xs font-bold" />
+              <span class="text-xs font-bold text-slate-600">A</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="sol-6" class="hidden bg-emerald-50/90 border border-emerald-200 rounded-xl p-3.5 text-xs text-emerald-950 space-y-1.5 leading-relaxed">
+          <div class="font-extrabold text-emerald-900">✓ Adım Adım KCL + KVL Çözümü:</div>
+          <p>1. <strong>M Düğümünde KCL:</strong> <span class="font-mono-tech">I₁ + I₂ = I_L</span> &rArr; Her kolun KVL bağıntısı yazılırsa: <span class="font-mono-tech">(12 - V_M)/2 + (9 - V_M)/3 = V_M/6</span></p>
+          <p>2. <strong>a Şıkkı:</strong> Tüm denklemi 6 ile çarparsak: <span class="font-mono-tech">3(12 - V_M) + 2(9 - V_M) = V_M &rArr; 36 - 3V_M + 18 - 2V_M = V_M &rArr; 6V_M = 54 &rArr; V_M = <strong>9.0 V</strong></span></p>
+          <p>3. <strong>b Şıkkı:</strong> <span class="font-mono-tech">I₂ = (V₂ - V_M) / R₂ = (9.0 - 9.0) / 3 = <strong>0 A</strong></span> (Şebeke adaptörü varken modem gerilimi 9.0 V olduğu için yedek batarya hiç harcanmadan hazırda bekler; adaptör akımı <span class="font-mono-tech">I₁ = (12-9)/2 = 1.5 A</span> ile tüm modemi besler).</p>
+        </div>
+      </section>
+
+      <!-- PDF ALT BİLGİ -->
+      <footer class="pt-3 border-t border-slate-300 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
+        <span>Temel Elektronik Laboratuvar ve Problem Çözme Serisi • Kirchhoff Yasaları (KCL &amp; KVL)</span>
+        <span class="font-mono-tech">Toplam: 6 Soru • 100 Puan</span>
+      </footer>
+
+    </article>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. BİLDİRİM (TOAST) VE ÇÖZÜM GÖSTER/GİZLE İŞLEVLERİ
+    // =========================================================================
+    function showToast(msg, color = "emerald") {
+      const toast = document.getElementById("toast");
+      const dot = document.getElementById("toast-dot");
+      document.getElementById("toast-message").textContent = msg;
+      dot.className = `w-2.5 h-2.5 rounded-full ${
+        color === "rose" ? "bg-rose-400" : color === "amber" ? "bg-amber-400" : "bg-emerald-400"
+      }`;
+      toast.classList.remove("hidden");
+      requestAnimationFrame(() => toast.classList.remove("translate-y-2", "opacity-0"));
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toast.classList.add("hidden"), 280);
+      }, 2800);
+    }
+
+    function toggleSolution(qNum) {
+      const el = document.getElementById(`sol-${qNum}`);
+      if (el) el.classList.toggle("hidden");
+    }
+
+    // =========================================================================
+    // 2. ETKİLEŞİMLİ CEVAP KONTROLÜ VE PUANLAMA MOTORU
+    // =========================================================================
+    const QUESTION_WEIGHTS = {
+      q1a: 7.5, q1b: 7.5,   // Soru 1 = 15 Puan
+      q2a: 7.5, q2b: 7.5,   // Soru 2 = 15 Puan
+      q3a: 6.5, q3b: 6.5, q3c: 7.0, // Soru 3 = 20 Puan
+      q4a: 10.0, q4b: 10.0, // Soru 4 = 20 Puan
+      q5a: 7.5, q5b: 7.5,   // Soru 5 = 15 Puan
+      q6a: 7.5, q6b: 7.5    // Soru 6 = 15 Puan
+    };
+
+    function evaluateSingleInput(inputEl, showVisual = true) {
+      const raw = inputEl.value.trim().replace(",", ".");
+      const expected = parseFloat(inputEl.dataset.ans);
+      const tol = parseFloat(inputEl.dataset.tol || "0.1");
+
+      if (raw === "" || isNaN(parseFloat(raw))) {
+        if (showVisual) {
+          inputEl.classList.remove("answer-correct", "answer-wrong");
+        }
+        return false;
+      }
+
+      const userVal = parseFloat(raw);
+      const isOk = Math.abs(userVal - expected) <= tol;
+
+      if (showVisual) {
+        inputEl.classList.toggle("answer-correct", isOk);
+        inputEl.classList.toggle("answer-wrong", !isOk);
+      }
+      return isOk;
+    }
+
+    function evaluateAllAnswers() {
+      let totalScore = 0;
+      let answeredCount = 0;
+      const inputs = document.querySelectorAll(".answer-input");
+
+      inputs.forEach(inp => {
+        if (inp.value.trim() !== "") answeredCount++;
+        const ok = evaluateSingleInput(inp, true);
+        if (ok) {
+          totalScore += QUESTION_WEIGHTS[inp.id] || 0;
+        }
+      });
+
+      const roundedScore = Math.round(totalScore);
+      const pill = document.getElementById("score-pill");
+      pill.textContent = `Puan: ${roundedScore} / 100`;
+      pill.className = roundedScore >= 85
+        ? "px-3 py-1.5 rounded-lg bg-emerald-900/70 border border-emerald-500 text-xs font-bold text-emerald-300"
+        : "px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-xs font-bold text-amber-300";
+
+      if (answeredCount === 0) {
+        showToast("Lütfen önce cevap kutularına sayısal değerlerinizi girin.", "amber");
+      } else {
+        showToast(`Değerlendirme tamamlandı! Toplam Puanınız: ${roundedScore} / 100`);
+      }
+    }
+
+    document.querySelectorAll(".answer-input").forEach(inp => {
+      inp.addEventListener("change", () => evaluateSingleInput(inp, true));
+    });
+
+    document.getElementById("btn-check-all").addEventListener("click", evaluateAllAnswers);
+
+    // =========================================================================
+    // 3. CEVAP ANAHTARI MODU VE PDF YAZDIRMA / DIŞA AKTARMA
+    // =========================================================================
+    let isAnswerKeyOpen = false;
+    document.getElementById("btn-toggle-key").addEventListener("click", () => {
+      isAnswerKeyOpen = !isAnswerKeyOpen;
+      const label = document.getElementById("key-btn-label");
+      label.textContent = isAnswerKeyOpen ? "Cevap Anahtarını Gizle" : "Cevap Anahtarını Aç";
+
+      document.querySelectorAll(".answer-input").forEach(inp => {
+        if (isAnswerKeyOpen) {
+          inp.dataset.prevVal = inp.value;
+          inp.value = inp.dataset.ans;
+          inp.classList.add("answer-correct");
+          inp.classList.remove("answer-wrong");
+        } else {
+          inp.value = inp.dataset.prevVal || "";
+          inp.classList.remove("answer-correct", "answer-wrong");
+        }
+      });
+
+      for (let i = 1; i <= 6; i++) {
+        const sol = document.getElementById(`sol-${i}`);
+        if (sol) sol.classList.toggle("hidden", !isAnswerKeyOpen);
+      }
+
+      document.getElementById("score-pill").textContent = isAnswerKeyOpen ? "Puan: 100 / 100 (Anahtar)" : "Puan: 0 / 100";
+      showToast(isAnswerKeyOpen ? "Tüm çözümler ve cevap anahtarı açıldı." : "Cevap anahtarı gizlendi.");
+    });
+
+    document.getElementById("btn-print-pdf").addEventListener("click", () => {
+      window.print();
+    });
+
+    // =========================================================================
+    // 4. ETKİLEŞİMLİ I(t) VE V(t) GRAFİK OKUMA İMLEÇLERİ (SORU 4 & SORU 5)
+    // =========================================================================
+    function interpPiecewise(pts, x) {
+      if (x <= pts[0][0]) return pts[0][1];
+      if (x >= pts[pts.length - 1][0]) return pts[pts.length - 1][1];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [x0, y0] = pts[i];
+        const [x1, y1] = pts[i + 1];
+        if (x >= x0 && x <= x1) {
+          const t = (x - x0) / (x1 - x0);
+          return y0 + t * (y1 - y0);
+        }
+      }
+      return 0;
+    }
+
+    // Soru 4 I(t) Grafiği İmleç Dinleyicisi
+    const svgG4 = document.getElementById("svg-graph-4");
+    const cur4 = document.getElementById("cursor-line-4");
+    const read4 = document.getElementById("graph-readout-4");
+    const solarPts = [[0, 0], [2, 6], [4, 12], [6, 12], [8, 4], [10, 0]];
+    const evPts = [[0, 4], [2, 4], [4, 4], [6, 8], [8, 10], [10, 6]];
+
+    if (svgG4) {
+      svgG4.addEventListener("mousemove", e => {
+        const rect = svgG4.getBoundingClientRect();
+        const svgX = ((e.clientX - rect.left) / rect.width) * 480;
+        const clampedX = Math.max(50, Math.min(450, svgX));
+        const tHour = ((clampedX - 50) / 400) * 10;
+        const iSol = interpPiecewise(solarPts, tHour);
+        const iEv = interpPiecewise(evPts, tHour);
+
+        cur4.setAttribute("x1", clampedX.toFixed(1));
+        cur4.setAttribute("x2", clampedX.toFixed(1));
+        cur4.setAttribute("opacity", "1");
+        read4.textContent = `t = ${tHour.toFixed(1)} s | i_solar = ${iSol.toFixed(1)} A | i_ev = ${iEv.toFixed(1)} A`;
+      });
+      svgG4.addEventListener("mouseleave", () => {
+        cur4.setAttribute("opacity", "0");
+        read4.textContent = "Grafik üzerine gelerek t değerini okuyun";
+      });
+    }
+
+    // Soru 5 V(t) Grafiği İmleç Dinleyicisi
+    const svgG5 = document.getElementById("svg-graph-5");
+    const cur5 = document.getElementById("cursor-line-5");
+    const read5 = document.getElementById("graph-readout-5");
+    const vkPts = [[0, 0], [10, 10], [30, 10], [40, 4], [50, 4]];
+    const vrPts = [[0, 0], [10, 6], [20, 3], [30, 1], [40, -3], [50, -1]];
+
+    if (svgG5) {
+      svgG5.addEventListener("mousemove", e => {
+        const rect = svgG5.getBoundingClientRect();
+        const svgX = ((e.clientX - rect.left) / rect.width) * 480;
+        const clampedX = Math.max(50, Math.min(450, svgX));
+        const tMs = ((clampedX - 50) / 400) * 50;
+        const vkVal = interpPiecewise(vkPts, tMs);
+        const vrVal = interpPiecewise(vrPts, tMs);
+
+        cur5.setAttribute("x1", clampedX.toFixed(1));
+        cur5.setAttribute("x2", clampedX.toFixed(1));
+        cur5.setAttribute("opacity", "1");
+        read5.textContent = `t = ${tMs.toFixed(0)} ms | V_kaynak = ${vkVal.toFixed(1)} V | V_R = ${vrVal.toFixed(1)} V`;
+      });
+      svgG5.addEventListener("mouseleave", () => {
+        cur5.setAttribute("opacity", "0");
+        read5.textContent = "Grafik üzerine gelerek t değerini okuyun";
+      });
+    }
+  </script>
+</body>
+</html>

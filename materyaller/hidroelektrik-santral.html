@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hidroelektrik Santral Çalışma Prensibi - Temel Elektronik</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* SVG Etiket ve Etkileşim Stilleri */
+    .diagram-hotspot {
+      cursor: pointer;
+      transition: transform 0.2s ease, filter 0.2s ease;
+    }
+    .diagram-hotspot:hover {
+      filter: drop-shadow(0 4px 10px rgba(2, 132, 199, 0.45));
+    }
+    .hotspot-badge {
+      transition: fill 0.25s ease, stroke 0.25s ease;
+    }
+    .diagram-hotspot.active .hotspot-badge {
+      fill: #0284c7;
+      stroke: #0369a1;
+    }
+    .diagram-hotspot.active text {
+      fill: #ffffff;
+    }
+
+    /* Elektrik İletim Hattı Enerji Akışı Animasyonu */
+    @keyframes energyFlow {
+      to {
+        stroke-dashoffset: -36;
+      }
+    }
+    .power-pulse {
+      stroke-dasharray: 10 8;
+      animation: energyFlow 1s linear infinite;
+    }
+
+    /* Özel Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -6px;
+      background-color: #0284c7;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.25);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-200 selection:text-sky-900">
+
+  <!-- Bildirim Kutusu (Toast) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium border border-slate-700">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">Şema PNG olarak indirildi.</span>
+    </div>
+  </div>
+
+  <!-- Üst Başlık (Header) -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2 mb-1">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800">
+            Temel Elektronik Dersi • Uygulama Örneği
+          </span>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+            Enerji Dönüşümü &amp; AC Üretimi
+          </span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+          Hidroelektrik Santral (HES) Kesit Şeması ve Çalışma Prensibi
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-download-png" type="button"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition shadow-sm">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+          </svg>
+          Şemayı PNG İndir
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+
+    <!-- Ana Etkileşimli Şema + Kontrol ve Bilgi Paneli -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Sol / Ana Kolon: İzometrik Kesit SVG Şeması (8 birim) -->
+      <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <!-- Kontrol Çubuğu -->
+        <div class="bg-slate-50 border-b border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <button id="btn-toggle-sim" type="button"
+              class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-sky-600 text-white hover:bg-sky-700 transition shadow-sm">
+              <span id="sim-icon">⏸</span>
+              <span id="sim-label">Duraklat</span>
+            </button>
+            <span class="text-xs text-slate-500 hidden sm:inline">
+              Parçaların üzerine tıklayarak elektronik görevini inceleyin
+            </span>
+          </div>
+
+          <!-- Vana Açıklığı (Su Debisi) Ayarı -->
+          <div class="flex items-center gap-3 flex-1 sm:flex-initial min-w-[210px]">
+            <label for="flow-slider" class="text-xs font-semibold text-slate-700 whitespace-nowrap">
+              Vana Açıklığı:
+            </label>
+            <input id="flow-slider" type="range" min="0" max="100" value="80" class="w-full sm:w-32" />
+            <span id="flow-value" class="text-xs font-bold text-sky-700 bg-sky-100 px-2 py-1 rounded-lg w-12 text-center">
+              %80
+            </span>
+          </div>
+        </div>
+
+        <!-- SVG Şema Alanı -->
+        <div class="p-2 sm:p-4 bg-gradient-to-b from-slate-50 to-slate-100/70">
+          <svg id="hes-diagram" viewBox="0 0 1000 610" class="w-full h-auto rounded-xl select-none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Su ve Gökyüzü Gradyanları -->
+              <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#f8fafc" />
+                <stop offset="100%" stop-color="#e2e8f0" />
+              </linearGradient>
+              <linearGradient id="reservoirTop" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#7dd3fc" />
+                <stop offset="100%" stop-color="#38bdf8" />
+              </linearGradient>
+              <linearGradient id="reservoirFront" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0284c7" />
+                <stop offset="65%" stop-color="#0369a1" />
+                <stop offset="100%" stop-color="#0c4a6e" />
+              </linearGradient>
+              <linearGradient id="penstockWater" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#0284c7" />
+                <stop offset="100%" stop-color="#38bdf8" />
+              </linearGradient>
+              <linearGradient id="tailraceGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#0284c7" />
+                <stop offset="60%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#bae6fd" />
+              </linearGradient>
+              <linearGradient id="concreteLight" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e2e8f0" />
+                <stop offset="100%" stop-color="#cbd5e1" />
+              </linearGradient>
+              <linearGradient id="concreteMid" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#cbd5e1" />
+                <stop offset="100%" stop-color="#94a3b8" />
+              </linearGradient>
+              <linearGradient id="concreteDark" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#64748b" />
+                <stop offset="100%" stop-color="#475569" />
+              </linearGradient>
+              <linearGradient id="bedrockGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#9a8c84" />
+                <stop offset="100%" stop-color="#6b5e57" />
+              </linearGradient>
+              <linearGradient id="generatorRed" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#991b1b" />
+                <stop offset="35%" stop-color="#ef4444" />
+                <stop offset="70%" stop-color="#dc2626" />
+                <stop offset="100%" stop-color="#7f1d1d" />
+              </linearGradient>
+              <linearGradient id="turbineOrange" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#c2410c" />
+                <stop offset="45%" stop-color="#fb923c" />
+                <stop offset="100%" stop-color="#9a3412" />
+              </linearGradient>
+
+              <!-- Hafif Teknik Izgara Deseni -->
+              <pattern id="techGrid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M 24 0 L 0 0 0 24" fill="none" stroke="#cbd5e1" stroke-width="0.6" stroke-opacity="0.45"/>
+              </pattern>
+            </defs>
+
+            <!-- Arka Plan -->
+            <rect x="0" y="0" width="1000" height="610" fill="url(#skyGrad)" />
+            <rect x="0" y="0" width="1000" height="610" fill="url(#techGrid)" />
+
+            <!-- 1. ANA KARA / KAYA ZEMİNİ (BEDROCK) -->
+            <g id="part-bedrock" class="diagram-hotspot" data-part="bedrock">
+              <polygon points="35,385 430,385 630,545 965,545 965,585 35,585" fill="url(#bedrockGrad)" stroke="#574c46" stroke-width="1.5" />
+              <!-- Kaya Katman Çizgileri -->
+              <path d="M 55,420 Q 180,415 310,425 T 450,445" fill="none" stroke="#574c46" stroke-width="1.5" opacity="0.45" />
+              <path d="M 80,485 Q 240,475 410,490 T 620,565" fill="none" stroke="#574c46" stroke-width="1.5" opacity="0.45" />
+              <path d="M 140,540 Q 320,535 510,555" fill="none" stroke="#574c46" stroke-width="1.5" opacity="0.45" />
+            </g>
+
+            <!-- 2. YÜKLEME HAVUZU / BARAJ GÖLÜ (RESERVOIR) -->
+            <g id="part-reservoir" class="diagram-hotspot" data-part="reservoir">
+              <!-- Su Üst Yüzeyi (İzometrik) -->
+              <polygon points="35,220 225,175 345,175 235,220" fill="url(#reservoirTop)" />
+              <!-- Su Ön Kesiti -->
+              <polygon points="35,220 235,220 235,385 35,385" fill="url(#reservoirFront)" />
+              <!-- Su Yüzey Parıltıları -->
+              <path d="M 60,205 Q 115,200 170,205" fill="none" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+              <path d="M 135,190 Q 195,186 255,190" fill="none" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round" opacity="0.7" />
+              <path d="M 55,260 Q 125,253 195,260" fill="none" stroke="#7dd3fc" stroke-width="1.5" opacity="0.35" />
+              <path d="M 75,325 Q 145,318 210,325" fill="none" stroke="#7dd3fc" stroke-width="1.5" opacity="0.35" />
+            </g>
+
+            <!-- 3. BARAJ GÖVDESİ (SET) VE CEBRİ BORU BETON KESİTİ -->
+            <g id="part-dam" class="diagram-hotspot" data-part="dam">
+              <!-- Baraj Üst Yürüyüş Platformu (İletim Kulesinin Durduğu Yer) -->
+              <polygon points="235,175 365,175 515,260 430,260 295,195 235,195" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" />
+              <!-- Üst Set Bloğu (Su Girişinin Üstü) -->
+              <polygon points="235,195 295,195 295,268 235,268" fill="url(#concreteLight)" stroke="#94a3b8" stroke-width="1.2" />
+              <!-- Alt Set Bloğu (Su Girişinin Altı) -->
+              <polygon points="235,318 295,318 295,385 235,385" fill="url(#concreteLight)" stroke="#94a3b8" stroke-width="1.2" />
+
+              <!-- Cebri Boru (Penstock) Üst Beton Gövdesi -->
+              <polygon points="295,195 430,260 430,360 295,268" fill="url(#concreteMid)" stroke="#94a3b8" stroke-width="1.2" />
+              <!-- Cebri Boru Alt Beton Gövdesi -->
+              <polygon points="295,318 615,495 615,545 430,385 295,385" fill="url(#concreteMid)" stroke="#94a3b8" stroke-width="1.2" />
+            </g>
+
+            <!-- 4. CEBRİ BORU SU AKIŞ KANALI VE VANA (HEADGATE) -->
+            <g id="part-penstock" class="diagram-hotspot" data-part="penstock">
+              <!-- Kanal İç Arka Duvarı -->
+              <polygon points="235,268 295,268 615,445 615,495 295,318 235,318" fill="#075985" />
+              <!-- Akan Su Kütlesi -->
+              <polygon id="water-stream-poly" points="235,270 295,270 615,447 615,493 295,316 235,316" fill="url(#penstockWater)" />
+
+              <!-- Dinamik Su Akış Parçacıkları (JS ile hareket ettirilir) -->
+              <g id="water-particles"></g>
+
+              <!-- Vana / Su Alma Kapağı (Headgate) Mekanizması -->
+              <g id="part-gate" class="diagram-hotspot" data-part="gate">
+                <!-- Vana Kılavuz Rayı -->
+                <rect x="261" y="185" width="8" height="133" fill="#475569" rx="2" />
+                <!-- Vana Üst Vinç / Motor Kutusu -->
+                <rect x="255" y="177" width="20" height="12" rx="3" fill="#334155" stroke="#1e293b" stroke-width="1" />
+                <!-- Hareketli Vana Kapağı (Açıklık oranına göre yukarı/aşağı kayar) -->
+                <rect id="gate-blade" x="259" y="228" width="12" height="44" rx="2" fill="#f59e0b" stroke="#b45309" stroke-width="1.5" />
+              </g>
+            </g>
+
+            <!-- 5. SANTRAL BİNASI (POWERHOUSE) KESİTİ -->
+            <!-- Sol Oda: Transformatör Odası -->
+            <g id="part-transformer-room">
+              <!-- Dış Çatı ve Yan Duvar -->
+              <polygon points="430,185 485,148 565,148 565,335 430,335" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" />
+              <!-- İç Karanlık Hacim -->
+              <polygon points="442,192 555,192 555,328 442,328" fill="#475569" />
+              <!-- Zemin Perspektifi -->
+              <polygon points="442,328 465,305 555,305 555,328" fill="#64748b" />
+            </g>
+
+            <!-- Sağ Büyük Salon: Türbin & Jeneratör Salonu -->
+            <g id="part-generator-hall">
+              <!-- Bina Dış Kabuğu -->
+              <polygon points="565,168 615,135 835,135 835,435 565,435" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5" />
+              <!-- İç Arka Duvar -->
+              <polygon points="575,180 822,180 822,425 575,425" fill="#64748b" />
+              <!-- Üst Tavan Eğimi -->
+              <polygon points="575,180 615,148 822,148 822,180" fill="#94a3b8" />
+              <!-- Ara Kat (Mezanin) Döşemesi -->
+              <polygon points="575,295 822,295 822,308 575,308" fill="#cbd5e1" stroke="#475569" stroke-width="1" />
+              <!-- Alt Türbin Çukuru Beton Yapısı -->
+              <polygon points="565,425 835,425 835,545 615,545 615,495 645,495 645,445 565,445" fill="url(#concreteLight)" stroke="#64748b" stroke-width="1.2" />
+            </g>
+
+            <!-- 6. SU TAHLİYESİ / KUYRUK SUYU (TAILRACE) -->
+            <g id="part-tailrace" class="diagram-hotspot" data-part="tailrace">
+              <!-- Türbin Altı Çıkış Kanalı -->
+              <rect x="645" y="490" width="85" height="55" fill="#0369a1" />
+              <!-- Tahliye Nehri -->
+              <polygon points="725,478 965,478 965,545 725,545" fill="url(#tailraceGrad)" />
+              <polygon points="725,478 765,455 965,455 965,478" fill="#7dd3fc" opacity="0.85" />
+              <!-- Dinamik Çıkış Dalgaları -->
+              <g id="tailrace-waves"></g>
+            </g>
+
+            <!-- 7. TÜRBİN (TURBINE) -->
+            <g id="part-turbine" class="diagram-hotspot" data-part="turbine">
+              <!-- Türbin Dış Muhafaza Halkası -->
+              <ellipse cx="690" cy="462" rx="44" ry="12" fill="#9a3412" />
+              <!-- Dönen Türbin Çarkı ve Kanatları -->
+              <g id="turbine-rotor">
+                <rect x="650" y="462" width="80" height="32" rx="4" fill="url(#turbineOrange)" stroke="#7c2d12" stroke-width="1.2" />
+                <!-- Kanatçıklar (JS ile yatay kaydırma animasyonu verilecek) -->
+                <g id="turbine-blades-group" clip-path="inset(0 2px 0 2px)">
+                  <line x1="658" y1="463" x2="658" y2="493" stroke="#ffedd5" stroke-width="2.5" />
+                  <line x1="670" y1="463" x2="670" y2="493" stroke="#7c2d12" stroke-width="2.5" />
+                  <line x1="682" y1="463" x2="682" y2="493" stroke="#ffedd5" stroke-width="2.5" />
+                  <line x1="694" y1="463" x2="694" y2="493" stroke="#7c2d12" stroke-width="2.5" />
+                  <line x1="706" y1="463" x2="706" y2="493" stroke="#ffedd5" stroke-width="2.5" />
+                  <line x1="718" y1="463" x2="718" y2="493" stroke="#7c2d12" stroke-width="2.5" />
+                </g>
+              </g>
+              <!-- Türbin Üst Konik Başlığı -->
+              <polygon points="672,442 708,442 718,462 662,462" fill="#ea580c" stroke="#9a3412" stroke-width="1.2" />
+              <!-- Dikey İletim Mili (Şaft) -->
+              <rect x="683" y="280" width="14" height="162" fill="#e2e8f0" stroke="#475569" stroke-width="1.5" />
+              <line x1="688" y1="280" x2="688" y2="442" stroke="#ffffff" stroke-width="2" />
+            </g>
+
+            <!-- 8. JENERATÖR / ALTERNATÖR (GENERATOR) -->
+            <g id="part-generator" class="diagram-hotspot" data-part="generator">
+              <!-- Alt Ana Stator Gövdesi -->
+              <ellipse cx="690" cy="392" rx="64" ry="15" fill="#7f1d1d" />
+              <rect x="626" y="344" width="128" height="48" fill="url(#generatorRed)" stroke="#7f1d1d" stroke-width="1.5" />
+              <ellipse cx="690" cy="344" rx="64" ry="15" fill="#ef4444" stroke="#991b1b" stroke-width="1.5" />
+
+              <!-- Stator Sargı / Soğutma Dilimleri (Dönen Rotor Efekti) -->
+              <g id="generator-windings">
+                <line x1="642" y1="354" x2="642" y2="394" stroke="#facc15" stroke-width="3" />
+                <line x1="658" y1="357" x2="658" y2="398" stroke="#facc15" stroke-width="3" />
+                <line x1="674" y1="359" x2="674" y2="400" stroke="#facc15" stroke-width="3" />
+                <line x1="690" y1="360" x2="690" y2="401" stroke="#facc15" stroke-width="3" />
+                <line x1="706" y1="359" x2="706" y2="400" stroke="#facc15" stroke-width="3" />
+                <line x1="722" y1="357" x2="722" y2="398" stroke="#facc15" stroke-width="3" />
+                <line x1="738" y1="354" x2="738" y2="394" stroke="#facc15" stroke-width="3" />
+              </g>
+
+              <!-- Üst İkaz (Exciter) Ünitesi (Mezanin Üstü) -->
+              <rect x="665" y="255" width="50" height="40" rx="4" fill="url(#generatorRed)" stroke="#7f1d1d" stroke-width="1.5" />
+              <ellipse cx="690" cy="255" rx="25" ry="7" fill="#f87171" stroke="#991b1b" stroke-width="1.2" />
+              <!-- Sarı Güvenlik Korkuluğu -->
+              <ellipse cx="690" cy="282" rx="44" ry="11" fill="none" stroke="#facc15" stroke-width="2.5" />
+              <line x1="646" y1="282" x2="646" y2="295" stroke="#facc15" stroke-width="2" />
+              <line x1="668" y1="291" x2="668" y2="303" stroke="#facc15" stroke-width="2" />
+              <line x1="712" y1="291" x2="712" y2="303" stroke="#facc15" stroke-width="2" />
+              <line x1="734" y1="282" x2="734" y2="295" stroke="#facc15" stroke-width="2" />
+            </g>
+
+            <!-- 9. TRANSFORMATÖR / YÜKSELTİCİ TRAFO (TRANSFORMER) -->
+            <g id="part-transformer" class="diagram-hotspot" data-part="transformer">
+              <!-- Jeneratörden Trafoya Giden Alçak/Orta Gerilim Barası -->
+              <polyline points="626,368 585,368 585,302 522,302" fill="none" stroke="#dc2626" stroke-width="6" stroke-linejoin="round" />
+              <polyline points="626,368 585,368 585,302 522,302" fill="none" stroke="#fef08a" stroke-width="2" stroke-linejoin="round" class="power-pulse" />
+
+              <!-- Trafo Ana Yağ Tankı -->
+              <rect x="476" y="262" width="46" height="54" rx="3" fill="#cbd5e1" stroke="#1e293b" stroke-width="1.5" />
+              <!-- Soğutma Radyatör Dilimleri -->
+              <line x1="484" y1="268" x2="484" y2="310" stroke="#64748b" stroke-width="2" />
+              <line x1="492" y1="268" x2="492" y2="310" stroke="#64748b" stroke-width="2" />
+              <line x1="500" y1="268" x2="500" y2="310" stroke="#64748b" stroke-width="2" />
+              <line x1="508" y1="268" x2="508" y2="310" stroke="#64748b" stroke-width="2" />
+              <!-- Üst İzolatör Buşingleri -->
+              <rect x="484" y="246" width="6" height="16" rx="2" fill="#94a3b8" stroke="#334155" stroke-width="1" />
+              <rect x="496" y="246" width="6" height="16" rx="2" fill="#94a3b8" stroke="#334155" stroke-width="1" />
+              <rect x="508" y="246" width="6" height="16" rx="2" fill="#94a3b8" stroke="#334155" stroke-width="1" />
+
+              <!-- Trafodan Çıkan Yüksek Gerilim Hattı -->
+              <polyline points="499,246 499,215 446,215 446,162" fill="none" stroke="#dc2626" stroke-width="5" stroke-linejoin="round" />
+              <polyline points="499,246 499,215 446,215 446,162" fill="none" stroke="#fef08a" stroke-width="1.8" stroke-linejoin="round" class="power-pulse" />
+              <!-- Çatı Geçiş İzolatör Direği -->
+              <rect x="442" y="156" width="8" height="32" rx="2" fill="#334155" />
+            </g>
+
+            <!-- 10. ELEKTRİK İLETİM KULESİ (TRANSMISSION TOWER) -->
+            <g id="part-tower" class="diagram-hotspot" data-part="tower">
+              <!-- Kafes Çelik Kule Gövdesi (x=285 merkez) -->
+              <g stroke="#475569" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <!-- Ana Ayaklar -->
+                <polyline points="262,185 278,80 285,55 292,80 308,185" />
+                <!-- Çapraz Kafes Bağlantıları -->
+                <line x1="265" y1="165" x2="305" y2="165" />
+                <line x1="268" y1="142" x2="302" y2="142" />
+                <line x1="272" y1="118" x2="298" y2="118" />
+                <line x1="275" y1="96" x2="295" y2="96" />
+                <!-- X Çaprazları -->
+                <line x1="262" y1="185" x2="305" y2="165" stroke-width="1.3" />
+                <line x1="308" y1="185" x2="265" y2="165" stroke-width="1.3" />
+                <line x1="265" y1="165" x2="302" y2="142" stroke-width="1.3" />
+                <line x1="305" y1="165" x2="268" y2="142" stroke-width="1.3" />
+                <line x1="268" y1="142" x2="298" y2="118" stroke-width="1.3" />
+                <line x1="302" y1="142" x2="272" y2="118" stroke-width="1.3" />
+                <line x1="272" y1="118" x2="295" y2="96" stroke-width="1.3" />
+                <line x1="298" y1="118" x2="275" y2="96" stroke-width="1.3" />
+                <!-- Üst Konsol (Cross-Arm) -->
+                <polygon points="242,88 328,88 318,80 252,80" />
+                <!-- Alt Konsol -->
+                <polygon points="236,108 334,108 322,100 248,100" />
+              </g>
+
+              <!-- Yüksek Gerilim İletim Kabloları (Santralden Kuleye) -->
+              <path d="M 446,158 Q 385,152 328,88" fill="none" stroke="#1e293b" stroke-width="2" />
+              <path d="M 446,162 Q 390,165 334,108" fill="none" stroke="#1e293b" stroke-width="2" />
+              <!-- Enerji Akışı Vurgusu -->
+              <path d="M 446,158 Q 385,152 328,88" fill="none" stroke="#ef4444" stroke-width="2" class="power-pulse" />
+              <path d="M 446,162 Q 390,165 334,108" fill="none" stroke="#ef4444" stroke-width="2" class="power-pulse" />
+
+              <!-- Şebekeye Giden Sol Kablolar -->
+              <path d="M 242,88 Q 140,105 35,85" fill="none" stroke="#1e293b" stroke-width="1.8" />
+              <path d="M 236,108 Q 140,125 35,105" fill="none" stroke="#1e293b" stroke-width="1.8" />
+            </g>
+
+            <!-- ================= ETİKETLER VE OK İŞARETLERİ ================= -->
+            <g font-family="Inter, sans-serif" font-size="13" font-weight="600">
+
+              <!-- Etiket: Elektrik İletim Kulesi -->
+              <g class="diagram-hotspot" data-part="tower">
+                <line x1="185" y1="52" x2="272" y2="75" stroke="#1e293b" stroke-width="1.5" />
+                <polygon points="274,76 265,70 267,78" fill="#1e293b" />
+                <rect x="28" y="34" width="160" height="30" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" class="hotspot-badge" />
+                <text x="108" y="54" text-anchor="middle" fill="#0f172a">Elektrik İletim Kulesi</text>
+              </g>
+
+              <!-- Etiket: Transformatör (Dönüştürücü) -->
+              <g class="diagram-hotspot" data-part="transformer">
+                <line x1="504" y1="108" x2="504" y2="242" stroke="#1e293b" stroke-width="1.5" />
+                <polygon points="504,245 500,236 508,236" fill="#1e293b" />
+                <rect x="405" y="76" width="198" height="32" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" class="hotspot-badge" />
+                <text x="504" y="96" text-anchor="middle" fill="#0f172a">Transformatör (Yükseltici)</text>
+              </g>
+
+              <!-- Etiket: Yükleme Havuzu -->
+              <g class="diagram-hotspot" data-part="reservoir">
+                <line x1="115" y1="162" x2="132" y2="195" stroke="#1e293b" stroke-width="1.5" />
+                <polygon points="133,198 126,191 134,188" fill="#1e293b" />
+                <rect x="35" y="132" width="152" height="30" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" class="hotspot-badge" />
+                <text x="111" y="152" text-anchor="middle" fill="#0f172a">Yükleme Havuzu</text>
+              </g>
+
+              <!-- Etiket: Vana (Headgate) -->
+              <g class="diagram-hotspot" data-part="gate">
+                <line x1="178" y1="215" x2="253" y2="215" stroke="#1e293b" stroke-width="1.5" />
+                <polygon points="256,215 247,211 247,219" fill="#1e293b" />
+                <rect x="35" y="199" width="144" height="30" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" class="hotspot-badge" />
+                <text x="107" y="219" text-anchor="middle" fill="#0f172a">Vana (Headgate)</text>
+              </g>
+
+              <!-- Etiket: Su Girişi -->
+              <g class="diagram-hotspot" data-part="penstock">
+                <line x1="168" y1="292" x2="230" y2="292" stroke="#1e293b" stroke-width="1.5" />
+                <polygon points="233,292 224,288 224,296" fill="#1e293b" />
+                <rect x="52" y="276" width="116" height="30" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" class="hotspot-badge" />
+                <text x="110" y="296" text-anchor="middle" fill="#0f172a">Su Girişi</text>
+              </g>
+
+              <!-- Etiket: Set (Üst & Alt) -->
+              <g class="diagram-hotspot" data-part="dam">
+                <rect x="245" y="222" width="40" height="22" rx="5" fill="#ffffff" fill-opacity="0.9" stroke="#94a3b8" class="hotspot-badge" />
+                <text x="265" y="237" text-anchor="middle" font-size="12" fill="#0f172a">Set</text>
+
+                <rect x="245" y="340" width="40" height="22" rx="5" fill="#ffffff" fill-opacity="0.9" stroke="#94a3b8" class="hotspot-badge" />
+                <text x="265" y="355" text-anchor="middle" font-size="12" fill="#0f172a">Set</text>
+              </g>
+
+              <!-- Etiket: Ana Kara -->
+              <g class="diagram-hotspot" data-part="bedrock">
+                <rect x="85" y="438" width="115" height="28" rx="7" fill="#ffffff" fill-opacity="0.92" stroke="#94a3b8" class="hotspot-badge" />
+                <text x="142" y="457" text-anchor="middle" fill="#0f172a">Ana Kara</text>
+              </g>
+
+              <!-- Etiket: Cebri Boru (Su İletim Kanalı) -->
+              <g class="diagram-hotspot" data-part="penstock">
+                <line x1="395" y1="452" x2="435" y2="395" stroke="#1e293b" stroke-width="1.5" />
+                <polygon points="437,392 429,397 436,402" fill="#1e293b" />
+                <rect x="255" y="452" width="185" height="32" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" class="hotspot-badge" />
+                <text x="347" y="472" text-anchor="middle" fill="#0f172a">Cebri Boru (Su Tüneli)</text>
+              </g>
+
+              <!-- Etiket: Jeneratör -->
+              <g class="diagram-hotspot" data-part="generator">
+                <line x1="848" y1="368" x2="760" y2="368" stroke="#1e293b" stroke-width="1.5" />
+                <polygon points="757,368 766,364 766,372" fill="#1e293b" />
+                <rect x="848" y="352" width="122" height="30" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" class="hotspot-badge" />
+                <text x="909" y="372" text-anchor="middle" fill="#0f172a">Jeneratör</text>
+              </g>
+
+              <!-- Etiket: Türbin -->
+              <g class="diagram-hotspot" data-part="turbine">
+                <line x1="848" y1="422" x2="736" y2="468" stroke="#1e293b" stroke-width="1.5" />
+                <polygon points="733,469 743,469 739,462" fill="#1e293b" />
+                <rect x="848" y="406" width="122" height="30" rx="8" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" class="hotspot-badge" />
+                <text x="909" y="426" text-anchor="middle" fill="#0f172a">Türbin</text>
+              </g>
+
+              <!-- Etiket: Su Tahliyesi -->
+              <g class="diagram-hotspot" data-part="tailrace">
+                <rect x="815" y="502" width="125" height="28" rx="7" fill="#ffffff" fill-opacity="0.92" stroke="#0284c7" class="hotspot-badge" />
+                <text x="877" y="520" text-anchor="middle" fill="#0369a1">Su Tahliyesi</text>
+              </g>
+
+            </g>
+          </svg>
+        </div>
+
+        <!-- Hızlı Bileşen Seçim Çubuğu -->
+        <div class="px-4 sm:px-6 py-3 bg-white border-t border-slate-200 flex flex-wrap items-center gap-2">
+          <span class="text-xs font-semibold text-slate-500 mr-1">Hızlı Seçim:</span>
+          <button type="button" data-select="reservoir" class="quick-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 transition">1. Yükleme Havuzu</button>
+          <button type="button" data-select="gate" class="quick-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 transition">2. Vana &amp; Cebri Boru</button>
+          <button type="button" data-select="turbine" class="quick-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 transition">3. Türbin</button>
+          <button type="button" data-select="generator" class="quick-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-600 text-white transition">4. Jeneratör (AC)</button>
+          <button type="button" data-select="transformer" class="quick-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 transition">5. Transformatör</button>
+          <button type="button" data-select="tower" class="quick-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 transition">6. İletim Hattı</button>
+        </div>
+      </div>
+
+      <!-- Sağ Kolon: Canlı Elektronik Telemetri & Seçili Bileşen Detayı (4 birim) -->
+      <div class="lg:col-span-4 space-y-6">
+
+        <!-- Seçili Bileşen Analiz Kartı -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <span id="detail-badge" class="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-red-100 text-red-800">
+              Elektromekanik Dönüşüm
+            </span>
+            <span id="detail-step" class="text-xs font-semibold text-slate-400">Aşama 4 / 6</span>
+          </div>
+
+          <h2 id="detail-title" class="text-lg font-extrabold text-slate-900 mb-2">
+            Jeneratör / Alternatör (Generator)
+          </h2>
+
+          <p id="detail-desc" class="text-sm text-slate-600 leading-relaxed mb-4">
+            Türbinden gelen dikey mil (şaft) aracılığıyla mekanik dönme enerjisini alır ve <strong>Faraday'ın Elektromanyetik İndüksiyon Yasası</strong> prensibiyle alternatif akım (AC) elektrik enerjisine dönüştürür.
+          </p>
+
+          <!-- Temel Elektronik Bağlantısı Kutusu -->
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-slate-200/80 space-y-2">
+            <div class="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-sky-600"></span>
+              Temel Elektronik Perspektifi
+            </div>
+            <p id="detail-electronics" class="text-xs text-slate-700 leading-relaxed">
+              Rotor üzerindeki elektromıknatıslar döndükçe, sabit stator sargılarından geçen manyetik akı (&Phi;) zamana bağlı olarak sinüzoidal değişir. Bu değişim sargı uçlarında alternatif gerilim indükler.
+            </p>
+            <div id="detail-formula" class="bg-white px-3 py-2 rounded-lg border border-slate-200 font-mono text-xs text-sky-900 font-semibold text-center">
+              e(t) = -N · (d&Phi; / dt) = V_max · sin(&omega;t)
+            </div>
+          </div>
+        </div>
+
+        <!-- Canlı Simülasyon & Osiloskop Kartı -->
+        <div class="bg-slate-900 text-white rounded-2xl shadow-sm border border-slate-800 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              Canlı Elektriksel Çıkış &amp; AC Sinyal
+            </h3>
+            <span class="text-[11px] font-mono text-slate-400">50 Hz Şebeke</span>
+          </div>
+
+          <!-- Osiloskop Ekranı (AC Sinüs Dalgası) -->
+          <div class="bg-slate-950 rounded-xl p-2.5 border border-slate-800 mb-4">
+            <canvas id="oscilloscope" class="w-full h-24 block"></canvas>
+          </div>
+
+          <!-- Telemetri Değerleri -->
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="bg-slate-800/80 rounded-xl p-2.5 border border-slate-700/60">
+              <div class="text-slate-400 mb-0.5">Su Debisi (Q)</div>
+              <div id="stat-flow" class="text-sm font-bold text-sky-400">96.0 m³/s</div>
+            </div>
+            <div class="bg-slate-800/80 rounded-xl p-2.5 border border-slate-700/60">
+              <div class="text-slate-400 mb-0.5">Türbin Devri</div>
+              <div id="stat-rpm" class="text-sm font-bold text-amber-400">240 RPM</div>
+            </div>
+            <div class="bg-slate-800/80 rounded-xl p-2.5 border border-slate-700/60">
+              <div class="text-slate-400 mb-0.5">Jeneratör Çıkışı</div>
+              <div id="stat-vgen" class="text-sm font-bold text-rose-400">13.8 kV AC</div>
+            </div>
+            <div class="bg-slate-800/80 rounded-xl p-2.5 border border-slate-700/60">
+              <div class="text-slate-400 mb-0.5">Trafo Çıkışı (İletim)</div>
+              <div id="stat-vgrid" class="text-sm font-bold text-emerald-400">154.0 kV AC</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- Temel Elektronik Dersi İçin Detaylı Konu Anlatımı Bölümü -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8 space-y-6">
+      <div class="border-b border-slate-200 pb-4">
+        <span class="text-xs font-bold uppercase tracking-wider text-sky-700">Ders Notu ve Teorik Çerçeve</span>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">
+          Temel Elektronik Açısından Hidroelektrik Santralin Çalışma Prensibi
+        </h2>
+        <p class="text-sm text-slate-600 mt-1.5 leading-relaxed">
+          Bir hidroelektrik santral, doğadaki mekanik enerjiyi elektronik cihazlarımızı besleyen kontrollü <strong>Alternatif Akım (AC)</strong> enerjisine dönüştüren dev bir elektromekanik sistemdir. Süreç 4 temel aşamada incelenir:
+        </p>
+      </div>
+
+      <!-- 4 Aşamalı Enerji Dönüşüm Kartları -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+        <!-- Aşama 1 -->
+        <div class="rounded-xl border border-slate-200 p-5 bg-slate-50/60">
+          <div class="flex items-center gap-3 mb-2.5">
+            <span class="w-8 h-8 rounded-lg bg-sky-600 text-white font-bold text-sm flex items-center justify-center shrink-0">1</span>
+            <h3 class="font-bold text-slate-900">Potansiyel Enerjiden Kinetik Enerjiye Geçiş</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed mb-3">
+            Baraj seti arkasındaki <strong>yükleme havuzunda</strong> biriktirilen su, yüksekliği (<em>h</em>) nedeniyle yerçekimi potansiyel enerjisine sahiptir. <strong>Vana (headgate)</strong> açıldığında su, eğimli <strong>cebri boru</strong> içerisinden hızlanarak akar ve bu potansiyel enerji yüksek basınçlı kinetik enerjiye dönüşür.
+          </p>
+          <div class="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono text-slate-800">
+            E_potansiyel = m · g · h &nbsp;&rarr;&nbsp; E_kinetik = ½ · m · v²
+          </div>
+        </div>
+
+        <!-- Aşama 2 -->
+        <div class="rounded-xl border border-slate-200 p-5 bg-slate-50/60">
+          <div class="flex items-center gap-3 mb-2.5">
+            <span class="w-8 h-8 rounded-lg bg-orange-600 text-white font-bold text-sm flex items-center justify-center shrink-0">2</span>
+            <h3 class="font-bold text-slate-900">Hidrolik Enerjiden Mekanik Dönmeye (Türbin)</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed mb-3">
+            Cebri borudan yüksek hızla çıkan su jeti, <strong>türbin</strong> kanatlarına çarparak tork (döndürme momenti) oluşturur. İşini tamamlayan su alt kanala (<strong>su tahliyesi</strong>) bırakılırken, türbin mili (şaft) sabit açısal hızla dönmeye başlar.
+          </p>
+          <div class="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono text-slate-800">
+            P_mekanik = &tau; · &omega; &nbsp;&nbsp;(Tork × Açısal Hız)
+          </div>
+        </div>
+
+        <!-- Aşama 3 -->
+        <div class="rounded-xl border border-slate-200 p-5 bg-slate-50/60">
+          <div class="flex items-center gap-3 mb-2.5">
+            <span class="w-8 h-8 rounded-lg bg-red-600 text-white font-bold text-sm flex items-center justify-center shrink-0">3</span>
+            <h3 class="font-bold text-slate-900">Faraday İndüksiyon Yasası ve AC Üretimi (Jeneratör)</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed mb-3">
+            Temel elektroniğin en kritik noktası burasıdır: Türbin mili, <strong>jeneratörün</strong> içindeki mıknatıslı <em>rotoru</em> döndürür. Dönen manyetik alan, sabit <em>stator</em> bobinlerini keserek elektronları harekete geçirir. Kutuplar (N-S) sürekli yer değiştirdiği için üretilen gerilim <strong>sinüzoidal Alternatif Akım (AC)</strong> formundadır.
+          </p>
+          <div class="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono text-slate-800">
+            f = (p · n) / 120 &nbsp;&nbsp;(Türkiye şebeke frekansı: f = 50 Hz)
+          </div>
+        </div>
+
+        <!-- Aşama 4 -->
+        <div class="rounded-xl border border-slate-200 p-5 bg-slate-50/60">
+          <div class="flex items-center gap-3 mb-2.5">
+            <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shrink-0">4</span>
+            <h3 class="font-bold text-slate-900">Transformatör ile Gerilim Yükseltme ve İletim</h3>
+          </div>
+          <p class="text-sm text-slate-600 leading-relaxed mb-3">
+            Jeneratörden çıkan ~13.8 kV gerilim, doğrudan uzak şehirlere taşınırsa kablolardaki dirençten dolayı <strong>Joule Isı Kaybı (P<sub>kayıp</sub> = I²·R)</strong> çok yüksek olur. <strong>Yükseltici transformatör</strong>, sarım oranı sayesinde gerilimi 154 kV veya 380 kV seviyesine çıkarıp akımı (<em>I</em>) düşürerek enerjiyi <strong>iletim kuleleri</strong> üzerinden kayıpsıza yakın taşır.
+          </p>
+          <div class="bg-white border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono text-slate-800">
+            V_sekonder / V_primer = N_sekonder / N_primer &nbsp;|&nbsp; P_kayıp = I² · R
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Küçük Teknik Not Kutusu -->
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-start gap-3">
+        <span class="text-amber-600 text-lg leading-none mt-0.5">💡</span>
+        <div class="text-xs sm:text-sm text-amber-950 leading-relaxed">
+          <strong>Şema Terminolojisi Notu:</strong> Bazı genel şemalarda suyun aktığı eğimli tünel <em>"baraj kapağı"</em> olarak adlandırılabilmektedir. Mühendislik ve teknik eğitimde suyu kapatan mekanizmaya <strong>Vana (Headgate)</strong>, suyu basınçla türbine taşıyan eğimli kanala ise <strong>Cebri Boru (Penstock)</strong> denir. Ayrıca jeneratörden çıkan kablolar önce <strong>Transformatöre</strong>, ardından <strong>Elektrik İletim Kulesine</strong> bağlanır.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. BİLEŞEN VERİTABANI (TEMEL ELEKTRONİK AÇIKLAMALARI)
+    // =========================================================================
+    const PART_DETAILS = {
+      reservoir: {
+        badge: "Hidrolik Depolama",
+        badgeClass: "bg-sky-100 text-sky-800",
+        step: "Aşama 1 / 6",
+        title: "Yükleme Havuzu / Baraj Gölü (Reservoir)",
+        desc: "Baraj setinin arkasında yüksek kotlarda biriktirilen su kütlesidir. Sistemin enerji deposu (batarya benzeri potansiyel kaynak) görevini görür.",
+        electronics: "Elektronik devrelerdeki bir kondansatörün veya bataryanın yük depolamasına benzetilebilir. Su seviyesi (h) ne kadar yüksekse, sistemin potansiyel enerji kapasitesi de o kadar büyüktür.",
+        formula: "E_p = m · g · h   (Potansiyel Enerji)"
+      },
+      gate: {
+        badge: "Akış Kontrolü",
+        badgeClass: "bg-amber-100 text-amber-800",
+        step: "Aşama 2 / 6",
+        title: "Vana / Su Alma Kapağı (Headgate)",
+        desc: "Yükleme havuzundan cebri boruya giren suyun miktarını (debisini) kontrol eden ve bakım durumlarında akışı tamamen kesen kapaktır.",
+        electronics: "Elektronik devrelerdeki bir anahtar (switch) veya akım ayarlı potansiyometre/transistör gibi çalışır. Vana açıklığı arttıkça sistemden geçen enerji akışı (güç) artar.",
+        formula: "Q = A · v   (Debi = Kesit Alanı × Akış Hızı)"
+      },
+      penstock: {
+        badge: "Basınçlı İletim",
+        badgeClass: "bg-blue-100 text-blue-800",
+        step: "Aşama 2 / 6",
+        title: "Cebri Boru ve Su Girişi (Penstock)",
+        desc: "Suyu baraj gölünden alıp eğimli bir hat boyunca yerçekimi ivmesiyle hızlandırarak doğrudan türbin kanatlarına yönlendiren yüksek basınçlı tüneldir.",
+        electronics: "Potansiyel fark (gerilim) altında elektronların bir iletken tel içerisinden akmasına benzer. Boru çapı ve eğimi, hidrolik direnci ve türbine ulaşan basıncı belirler.",
+        formula: "P_hidrolik = ρ · g · Q · H"
+      },
+      dam: {
+        badge: "Yapısal Eleman",
+        badgeClass: "bg-slate-200 text-slate-800",
+        step: "Altyapı",
+        title: "Baraj Seti (Dam Structure)",
+        desc: "Suyun önünü keserek yüksek bir su sütunu (kot farkı) oluşturan betonarme veya kaya dolgu mühendislik yapısıdır.",
+        electronics: "İki nokta arasında potansiyel fark (Voltaj, V) oluşturmak için yükleri birbirinden ayıran yalıtkan bariyer gibi görev yapar.",
+        formula: "ΔP = ρ · g · Δh   (Hidrostatik Basınç Farkı)"
+      },
+      bedrock: {
+        badge: "Temel Zemin",
+        badgeClass: "bg-stone-200 text-stone-800",
+        step: "Altyapı",
+        title: "Ana Kara / Kaya Zemini (Bedrock)",
+        desc: "Baraj gövdesinin ve santral binasının ağırlığını, ayrıca türbin-jeneratör grubunun mekanik titreşimlerini taşıyan sağlam yer kabuğu tabakasıdır.",
+        electronics: "Elektrik devrelerindeki referans noktası olan 'Topraklama (GND)' ve mekanik şasiye karşılık gelir.",
+        formula: "Referans Kot: h = 0 m"
+      },
+      turbine: {
+        badge: "Mekanik Dönüşüm",
+        badgeClass: "bg-orange-100 text-orange-800",
+        step: "Aşama 3 / 6",
+        title: "Hidrolik Türbin (Turbine)",
+        desc: "Cebri borudan yüksek basınç ve hızla gelen suyun çarpmasıyla dönen kanatlı çarktır. Suyun kinetik enerjisini mekanik dönme enerjisine çevirir.",
+        electronics: "Elektrik motorunun tam tersi prensiple çalışır. Türbin şaftının dönüş hızı (RPM), jeneratörün üreteceği AC sinyalin frekansını (50 Hz) doğrudan belirler.",
+        formula: "P_mekanik = τ · ω = (2π · n / 60) · τ"
+      },
+      tailrace: {
+        badge: "Su Çıkışı",
+        badgeClass: "bg-cyan-100 text-cyan-800",
+        step: "Aşama 3 / 6",
+        title: "Su Tahliyesi / Kuyruk Suyu (Tailrace)",
+        desc: "Enerjisini türbin kanatlarına aktaran suyun santral binasını terk ederek tekrar nehir yatağına karıştığı çıkış kanalıdır.",
+        electronics: "Bir elektrik devresinde yük üzerinden geçip enerjisini aktardıktan sonra nötr/toprak hattına dönen akım yoluna benzetilebilir.",
+        formula: "H_net = H_brüt - H_kayıp"
+      },
+      generator: {
+        badge: "Elektromekanik Dönüşüm",
+        badgeClass: "bg-red-100 text-red-800",
+        step: "Aşama 4 / 6",
+        title: "Jeneratör / Alternatör (Generator)",
+        desc: "Türbinden gelen dikey mil (şaft) aracılığıyla mekanik dönme enerjisini alır ve Faraday'ın Elektromanyetik İndüksiyon Yasası prensibiyle alternatif akım (AC) elektrik enerjisine dönüştürür.",
+        electronics: "Rotor üzerindeki elektromıknatıslar döndükçe, sabit stator sargılarından geçen manyetik akı (Φ) zamana bağlı olarak sinüzoidal değişir. Bu değişim sargı uçlarında alternatif gerilim indükler.",
+        formula: "e(t) = -N · (dΦ / dt) = V_max · sin(ωt)"
+      },
+      transformer: {
+        badge: "AC Gerilim Yükseltici",
+        badgeClass: "bg-purple-100 text-purple-800",
+        step: "Aşama 5 / 6",
+        title: "Transformatör / Yükseltici Trafo (Step-Up Transformer)",
+        desc: "Jeneratörden çıkan orta gerilimli (örneğin 13.8 kV) alternatif akımı, uzak mesafelere verimli iletebilmek için yüksek gerilime (154 kV - 380 kV) yükseltir.",
+        electronics: "Ortak bir demir nüve üzerine sarılı primer ve sekonder bobinler arasındaki karşılıklı indüksiyonla çalışır. Gerilim yükseltildiğinde akım (I) düşer; böylece hatlardaki I²·R ısı kaybı en aza iner.",
+        formula: "V₂ / V₁ = N₂ / N₁ = I₁ / I₂   |   P_kayıp = I² · R"
+      },
+      tower: {
+        badge: "Yüksek Gerilim İletimi",
+        badgeClass: "bg-emerald-100 text-emerald-800",
+        step: "Aşama 6 / 6",
+        title: "Elektrik İletim Kulesi (Transmission Tower)",
+        desc: "Transformatörde gerilimi yükseltilmiş elektrik enerjisini yüksek gerilim hatları (enterkonnekte şebeke) aracılığıyla şehirlerdeki dağıtım merkezlerine taşır.",
+        electronics: "Yüksek gerilim izolatörleri (porselen/cam diskler) iletken kabloların çelik kule gövdesine kısa devre olmasını engeller. Üç fazlı (R, S, T) AC iletimi sağlar.",
+        formula: "P_3faz = √3 · V_hat · I_hat · cos(φ)"
+      }
+    };
+
+    // =========================================================================
+    // 2. DOM ELEMANLARI VE DURUM DEĞİŞKENLERİ
+    // =========================================================================
+    let isRunning = true;
+    let flowPercent = 80; // 0 - 100
+    let phaseAngle = 0;
+    let bladeOffset = 0;
+
+    const flowSlider = document.getElementById("flow-slider");
+    const flowValueLabel = document.getElementById("flow-value");
+    const btnToggleSim = document.getElementById("btn-toggle-sim");
+    const simIcon = document.getElementById("sim-icon");
+    const simLabel = document.getElementById("sim-label");
+    const gateBlade = document.getElementById("gate-blade");
+    const waterStreamPoly = document.getElementById("water-stream-poly");
+    const waterParticlesGroup = document.getElementById("water-particles");
+    const tailraceWavesGroup = document.getElementById("tailrace-waves");
+    const turbineBladesGroup = document.getElementById("turbine-blades-group");
+    const generatorWindings = document.getElementById("generator-windings");
+
+    // Telemetri elemanları
+    const statFlow = document.getElementById("stat-flow");
+    const statRpm = document.getElementById("stat-rpm");
+    const statVgen = document.getElementById("stat-vgen");
+    const statVgrid = document.getElementById("stat-vgrid");
+
+    // Osiloskop Canvas
+    const scopeCanvas = document.getElementById("oscilloscope");
+    const scopeCtx = scopeCanvas.getContext("2d");
+
+    // =========================================================================
+    // 3. BİLEŞEN SEÇİMİ VE BİLGİ PANELİ GÜNCELLEME
+    // =========================================================================
+    function selectPart(partKey) {
+      const data = PART_DETAILS[partKey];
+      if (!data) return;
+
+      // Metinleri güncelle
+      const badgeEl = document.getElementById("detail-badge");
+      badgeEl.textContent = data.badge;
+      badgeEl.className = `inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold ${data.badgeClass}`;
+
+      document.getElementById("detail-step").textContent = data.step;
+      document.getElementById("detail-title").textContent = data.title;
+      document.getElementById("detail-desc").textContent = data.desc;
+      document.getElementById("detail-electronics").textContent = data.electronics;
+      document.getElementById("detail-formula").textContent = data.formula;
+
+      // SVG Hotspot vurgularını güncelle
+      document.querySelectorAll(".diagram-hotspot").forEach(el => {
+        if (el.dataset.part === partKey) {
+          el.classList.add("active");
+        } else {
+          el.classList.remove("active");
+        }
+      });
+
+      // Hızlı seçim butonlarını güncelle
+      document.querySelectorAll(".quick-pill").forEach(btn => {
+        if (btn.dataset.select === partKey) {
+          btn.className = "quick-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-sky-600 text-white transition";
+        } else {
+          btn.className = "quick-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 transition";
+        }
+      });
+    }
+
+    // SVG tıklama olayları
+    document.querySelectorAll(".diagram-hotspot").forEach(el => {
+      el.addEventListener("click", () => {
+        selectPart(el.dataset.part);
+      });
+    });
+
+    // Hızlı seçim butonları olayları
+    document.querySelectorAll(".quick-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        selectPart(btn.dataset.select);
+      });
+    });
+
+    // =========================================================================
+    // 4. SU AKIŞI VE SİMÜLASYON KONTROLLERİ
+    // =========================================================================
+    // Su parçacıklarını oluştur
+    const particles = [];
+    const PARTICLE_COUNT = 18;
+    for (let i = 0; i < PARTICLE_COUNT; i++) {
+      const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      circle.setAttribute("r", i % 2 === 0 ? "3" : "2.2");
+      circle.setAttribute("fill", "#e0f2fe");
+      circle.setAttribute("opacity", "0.85");
+      waterParticlesGroup.appendChild(circle);
+      particles.push({
+        el: circle,
+        progress: i / PARTICLE_COUNT,
+        lane: (i % 3 - 1) * 11 // -11, 0, +11 dikey şerit
+      });
+    }
+
+    // Tahliye dalgalarını oluştur
+    const waves = [];
+    for (let i = 0; i < 6; i++) {
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "#e0f2fe");
+      path.setAttribute("stroke-width", "2");
+      path.setAttribute("stroke-linecap", "round");
+      tailraceWavesGroup.appendChild(path);
+      waves.push({
+        el: path,
+        progress: i / 6,
+        yOffset: (i % 3) * 16
+      });
+    }
+
+    function updateFlowVisuals() {
+      flowPercent = parseInt(flowSlider.value, 10);
+      flowValueLabel.textContent = `%${flowPercent}`;
+
+      // Vana bıçağını yukarı/aşağı kaydır (0% -> kapalı y=270, 100% -> açık y=224)
+      const gateY = 270 - (flowPercent / 100) * 46;
+      gateBlade.setAttribute("y", gateY.toFixed(1));
+
+      // Cebri borudaki su kalınlığını ayarla
+      const ratio = Math.max(0.08, flowPercent / 100);
+      const topY1 = 316 - 46 * ratio;
+      const topY2 = 493 - 46 * ratio;
+      waterStreamPoly.setAttribute(
+        "points",
+        `235,${topY1.toFixed(1)} 295,${topY1.toFixed(1)} 615,${topY2.toFixed(1)} 615,493 295,316 235,316`
+      );
+
+      // Telemetri değerlerini güncelle
+      const qVal = (flowPercent * 1.2).toFixed(1);
+      const rpmVal = Math.round(flowPercent * 3.0);
+      const vGenVal = flowPercent === 0 ? "0.0" : (11.5 + (flowPercent / 100) * 2.3).toFixed(1);
+      const vGridVal = flowPercent === 0 ? "0.0" : (parseFloat(vGenVal) * 11.16).toFixed(1);
+
+      statFlow.textContent = `${qVal} m³/s`;
+      statRpm.textContent = `${rpmVal} RPM`;
+      statVgen.textContent = `${vGenVal} kV AC`;
+      statVgrid.textContent = `${vGridVal} kV AC`;
+
+      // İletim hattı animasyon hızını güncelle
+      document.querySelectorAll(".power-pulse").forEach(el => {
+        if (flowPercent === 0 || !isRunning) {
+          el.style.animationPlayState = "paused";
+          el.style.opacity = flowPercent === 0 ? "0.15" : "1";
+        } else {
+          el.style.animationPlayState = "running";
+          el.style.opacity = "1";
+          const dur = Math.max(0.35, 1.6 - (flowPercent / 100) * 1.15);
+          el.style.animationDuration = `${dur.toFixed(2)}s`;
+        }
+      });
+    }
+
+    flowSlider.addEventListener("input", updateFlowVisuals);
+
+    btnToggleSim.addEventListener("click", () => {
+      isRunning = !isRunning;
+      simIcon.textContent = isRunning ? "⏸" : "▶";
+      simLabel.textContent = isRunning ? "Duraklat" : "Başlat";
+      updateFlowVisuals();
+    });
+
+    // =========================================================================
+    // 5. OSİLOSKOP (AC SİNÜS DALGASI) ÇİZİMİ
+    // =========================================================================
+    function resizeOscilloscope() {
+      const rect = scopeCanvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        scopeCanvas.width = rect.width * window.devicePixelRatio;
+        scopeCanvas.height = rect.height * window.devicePixelRatio;
+        scopeCtx.scale(window.devicePixelRatio, window.devicePixelRatio);
+      }
+    }
+    window.addEventListener("resize", resizeOscilloscope);
+
+    function drawOscilloscope() {
+      const w = scopeCanvas.clientWidth;
+      const h = scopeCanvas.clientHeight;
+      if (!w || !h) return;
+
+      scopeCtx.clearRect(0, 0, w, h);
+
+      // Izgara çizgileri
+      scopeCtx.strokeStyle = "rgba(148, 163, 184, 0.15)";
+      scopeCtx.lineWidth = 1;
+      scopeCtx.beginPath();
+      scopeCtx.moveTo(0, h / 2);
+      scopeCtx.lineTo(w, h / 2);
+      for (let x = 0; x < w; x += 28) {
+        scopeCtx.moveTo(x, 0);
+        scopeCtx.lineTo(x, h);
+      }
+      scopeCtx.stroke();
+
+      // Sinüs Dalgası (Genlik vana açıklığına bağlı)
+      const amplitude = (h * 0.38) * (flowPercent / 100);
+      const frequency = 0.045;
+
+      scopeCtx.strokeStyle = flowPercent > 0 ? "#38bdf8" : "#64748b";
+      scopeCtx.lineWidth = 2.5;
+      scopeCtx.beginPath();
+
+      for (let x = 0; x <= w; x += 2) {
+        const y = h / 2 - Math.sin(x * frequency - phaseAngle) * amplitude;
+        if (x === 0) scopeCtx.moveTo(x, y);
+        else scopeCtx.lineTo(x, y);
+      }
+      scopeCtx.stroke();
+    }
+
+    // =========================================================================
+    // 6. ANA ANİMASYON DÖNGÜSÜ
+    // =========================================================================
+    function animate() {
+      const speedFactor = isRunning ? flowPercent / 100 : 0;
+
+      if (speedFactor > 0) {
+        // Cebri borudaki su parçacıklarını hareket ettir
+        particles.forEach(p => {
+          p.progress += 0.008 * speedFactor;
+          if (p.progress > 1) p.progress -= 1;
+
+          let x, y;
+          if (p.progress < 0.18) {
+            // Yatay giriş bölümü (235 -> 295)
+            const t = p.progress / 0.18;
+            x = 235 + t * 60;
+            y = 293 + p.lane * speedFactor;
+          } else {
+            // Eğimli cebri boru bölümü (295,293 -> 615,470)
+            const t = (p.progress - 0.18) / 0.82;
+            x = 295 + t * 320;
+            y = 293 + t * 177 + p.lane * speedFactor;
+          }
+          p.el.setAttribute("cx", x.toFixed(1));
+          p.el.setAttribute("cy", y.toFixed(1));
+          p.el.setAttribute("opacity", (0.85 * speedFactor).toFixed(2));
+        });
+
+        // Su tahliyesi dalgalarını hareket ettir
+        waves.forEach(wv => {
+          wv.progress += 0.009 * speedFactor;
+          if (wv.progress > 1) wv.progress -= 1;
+          const wx = 735 + wv.progress * 200;
+          const wy = 492 + wv.yOffset;
+          wv.el.setAttribute("d", `M ${wx.toFixed(1)},${wy} Q ${(wx + 12).toFixed(1)},${wy - 4} ${(wx + 24).toFixed(1)},${wy}`);
+          wv.el.setAttribute("opacity", ((1 - wv.progress) * 0.8 * speedFactor).toFixed(2));
+        });
+
+        // Türbin kanatları ve jeneratör sargıları dönüş efekti
+        bladeOffset = (bladeOffset + 1.6 * speedFactor) % 12;
+        turbineBladesGroup.setAttribute("transform", `translate(${bladeOffset.toFixed(1)}, 0)`);
+        generatorWindings.setAttribute("transform", `translate(${(bladeOffset - 6).toFixed(1)}, 0)`);
+
+        // AC sinüs fazını ilerlet
+        phaseAngle += 0.14 * speedFactor;
+      }
+
+      drawOscilloscope();
+      requestAnimationFrame(animate);
+    }
+
+    // =========================================================================
+    // 7. ŞEMAYI PNG OLARAK İNDİRME İŞLEVİ
+    // =========================================================================
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      document.getElementById("toast-message").textContent = msg;
+      toast.classList.remove("hidden");
+      requestAnimationFrame(() => {
+        toast.classList.remove("translate-y-2", "opacity-0");
+      });
+      setTimeout(() => {
+        toast.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toast.classList.add("hidden"), 300);
+      }, 3000);
+    }
+
+    document.getElementById("btn-download-png").addEventListener("click", () => {
+      try {
+        const svgEl = document.getElementById("hes-diagram");
+        const serializer = new XMLSerializer();
+        let source = serializer.serializeToString(svgEl);
+
+        if (!source.match(/^<svg[^>]+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)) {
+          source = source.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg"');
+        }
+
+        const svgBlob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+
+        img.onload = function () {
+          const canvas = document.createElement("canvas");
+          canvas.width = 2000;
+          canvas.height = 1220;
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const pngUrl = canvas.toDataURL("image/png");
+          const downloadLink = document.createElement("a");
+          downloadLink.href = pngUrl;
+          downloadLink.download = "hidroelektrik_santral_semasi.png";
+          document.body.appendChild(downloadLink);
+          downloadLink.click();
+          document.body.removeChild(downloadLink);
+          URL.revokeObjectURL(url);
+          showToast("Hidroelektrik santral şeması PNG olarak indirildi.");
+        };
+        img.src = url;
+      } catch (err) {
+        showToast("Görsel dışa aktarılırken bir hata oluştu.");
+      }
+    });
+
+    // Başlangıç ayarları
+    window.addEventListener("load", () => {
+      resizeOscilloscope();
+      updateFlowVisuals();
+      selectPart("generator");
+      animate();
+    });
+  </script>
+</body>
+</html>

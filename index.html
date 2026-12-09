@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temel Elektronik Kütüphanesi · Ders Notları, Simülasyonlar, Sorular</title>
+  <meta name="description" content="Temel elektronik dersinin PDF notları, interaktif simülasyonları ve soru bankası tek bir dijital kütüphanede. Tarayıcıda görüntüleyin, deneyin, indirin." />
+  <meta name="color-scheme" content="dark" />
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#kutuphane">İçeriğe geç</a>
+
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="index.html" aria-label="Temel Elektronik Dijital Kütüphane — ana sayfa">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M13 2 4 14h7l-1 8 10-12h-7z" fill="currentColor"/></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Temel Elektronik</span>
+          <span class="brand-sub">Dijital Kütüphane</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Ana menü">
+        <a href="#kutuphane">Kütüphane</a>
+        <a href="#nasil">Nasıl çalışır?</a>
+        <a href="#hakkinda">Hakkında</a>
+      </nav>
+
+      <a class="nav-cta" href="materyal.html?m=interaktif-ders-notu">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+        İnteraktif notu aç
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============================ HERO ============================ -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <span class="eyebrow"><span class="dot"></span> Fizik · 2. sınıf · Temel Elektronik</span>
+          <h1 class="hero-title">Elektroniği okuyarak değil, <span class="accent">deneyerek</span> öğren.</h1>
+          <p class="hero-lede">
+            Dersin tüm <strong>PDF notları</strong>, <strong>interaktif simülasyonları</strong> ve
+            <strong>soru bankası</strong> tek bir kütüphanede. Tarayıcınızda açın, parametreleri
+            değiştirin, testleri çözün — kurulum gerekmez.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#kutuphane">
+              Kütüphaneyi keşfet
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 4v15m0 0 6-6m-6 6-6-6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <a class="btn btn-ghost" href="materyal.html?m=rc-rl-rlc-simulasyonu">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor"/></svg>
+              Simülasyonu dene
+            </a>
+          </div>
+
+          <div class="hero-stats" aria-label="Kütüphane özeti">
+            <div class="stat"><span class="stat-num" data-stat="total">23</span><span class="stat-label">kaynak</span></div>
+            <div class="stat"><span class="stat-num" data-stat="interactive">10</span><span class="stat-label">interaktif</span></div>
+            <div class="stat"><span class="stat-num" data-stat="pdf">13</span><span class="stat-label">PDF</span></div>
+          </div>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="hero-glow"></div>
+
+          <span class="float-chip chip-1"><b>τ</b> = RC = 0.1 s</span>
+          <span class="float-chip chip-2"><b>R</b> = 1 kΩ · <b>C</b> = 100 µF</span>
+
+          <div class="scope">
+            <div class="scope-head">
+              <span class="scope-dot"></span><span class="scope-dot"></span><span class="scope-dot"></span>
+              <span class="scope-title">OSC · CH1 / CH2</span>
+              <span class="scope-live">LIVE</span>
+            </div>
+
+            <div class="scope-screen">
+              <svg viewBox="0 0 520 300" role="img">
+                <defs>
+                  <pattern id="scope-grid" width="26" height="26" patternUnits="userSpaceOnUse">
+                    <path d="M26 0H0v26" fill="none" stroke="rgba(120,160,205,.14)" stroke-width="1"/>
+                  </pattern>
+                  <pattern id="scope-grid-lg" width="130" height="130" patternUnits="userSpaceOnUse">
+                    <path d="M130 0H0v130" fill="none" stroke="rgba(120,160,205,.22)" stroke-width="1"/>
+                  </pattern>
+                  <linearGradient id="wave-grad" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#2dd4bf"/>
+                    <stop offset="1" stop-color="#22d3ee"/>
+                  </linearGradient>
+                  <filter id="soft-glow" x="-20%" y="-40%" width="140%" height="180%">
+                    <feGaussianBlur stdDeviation="4" result="blur"/>
+                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                  </filter>
+                </defs>
+
+                <rect width="520" height="300" fill="#081220"/>
+                <rect width="520" height="300" fill="url(#scope-grid)"/>
+                <rect width="520" height="300" fill="url(#scope-grid-lg)"/>
+
+                <g stroke="rgba(120,160,205,.3)" stroke-width="1">
+                  <path d="M40 150h440"/>
+                  <path d="M260 24v252"/>
+                </g>
+                <g font-family="Cascadia Code, Consolas, monospace" font-size="9" fill="rgba(140,175,215,.5)">
+                  <text x="44" y="280">0</text>
+                  <text x="470" y="280">t</text>
+                  <text x="266" y="34">V</text>
+                </g>
+
+                <!-- sinüs -->
+                <path class="wave-a" d="M40 150 C 70 70, 100 70, 130 150 S 190 230, 220 150 S 280 70, 310 150 S 370 230, 400 150 S 460 70, 490 150"
+                      fill="none" stroke="url(#wave-grad)" stroke-width="2.4" stroke-linecap="round" filter="url(#soft-glow)"/>
+
+                <!-- RC deşarj -->
+                <path class="wave-b" d="M40 90 C 90 90, 100 212, 150 212 C 200 212, 205 175, 260 175 C 310 175, 315 200, 370 200 C 420 200, 425 188, 490 188"
+                      fill="none" stroke="rgba(96,165,250,.85)" stroke-width="2" stroke-dasharray="7 7" stroke-linecap="round"/>
+
+                <!-- küçük işaretler -->
+                <g fill="#5eead4">
+                  <circle cx="40" cy="150" r="3.4"/>
+                  <circle cx="220" cy="150" r="3.4"/>
+                  <circle cx="400" cy="150" r="3.4"/>
+                </g>
+                <g fill="rgba(96,165,250,.9)">
+                  <circle cx="150" cy="212" r="2.8"/>
+                  <circle cx="260" cy="175" r="2.8"/>
+                  <circle cx="370" cy="200" r="2.8"/>
+                </g>
+
+                <g font-family="Cascadia Code, Consolas, monospace" font-size="9" letter-spacing="1">
+                  <text x="44" y="52" fill="#5eead4">CH1 2.00 V</text>
+                  <text x="44" y="66" fill="#60a5fa">CH2 1.00 V</text>
+                  <text x="408" y="280" fill="rgba(140,175,215,.6)">1 ms/div</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="scope-readout">
+              <div class="readout"><b>1.00 kHz</b><span>frekans</span></div>
+              <div class="readout"><b>4.7 V</b><span>genlik</span></div>
+              <div class="readout"><b>0.1 s</b><span>zaman sabiti</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================= FEATURES ========================= -->
+    <section class="feature-strip" aria-label="Öne çıkan özellikler">
+      <div class="container feature-grid">
+        <h2 class="sr-only">Öne çıkan özellikler</h2>
+        <div class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 21h8M12 17v4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="m10 8 4.5 2.5L10 13V8Z" fill="currentColor"/></svg>
+          </span>
+          <div><h3>Tarayıcıda çalışır</h3><p>Simülasyonlar ve PDF'ler eklenti gerektirmeden açılır.</p></div>
+        </div>
+        <div class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v5h5" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 13h6M9 16.5h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </span>
+          <div><h3>PDF görüntüleyici</h3><p>Notları sayfa sayfa okuyun veya cihazınıza indirin.</p></div>
+        </div>
+        <div class="feature">
+          <span class="feature-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M8 3H5a2 2 0 0 0-2 2v3m0 8v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3m0-8V5a2 2 0 0 0-2-2h-3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 8h8v8H8z" stroke="currentColor" stroke-width="1.3" opacity=".6"/></svg>
+          </span>
+          <div><h3>Tam ekran deneyim</h3><p>Laboratuvarları ve belgeleri tam ekranda rahatça kullanın.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================== LIBRARY ========================== -->
+    <section class="section" id="kutuphane">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Kütüphane</span>
+            <h2>Ders Materyalleri</h2>
+            <p>Konuya, türe veya anahtar kelimeye göre arayın. Bir karta tıkladığınızda materyal, kütüphaneden ayrılmadan görüntüleyicide açılır.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-top">
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-3.4-3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <input id="searchInput" class="search-input" type="search" placeholder="Materyal ara — örn. RC, Kirchhoff, Wheatstone, soru bankası…" aria-label="Materyal ara" autocomplete="off" />
+              <button id="searchClear" class="search-clear" type="button" aria-label="Aramayı temizle">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+
+            <div class="segmented" role="group" aria-label="Materyal türü">
+              <button class="seg-btn active" type="button" data-type="all">Tümü</button>
+              <button class="seg-btn" type="button" data-type="pdf">PDF</button>
+              <button class="seg-btn" type="button" data-type="interactive">İnteraktif</button>
+            </div>
+          </div>
+
+          <div class="chips" id="categoryChips" role="group" aria-label="Kategoriler"></div>
+        </div>
+
+        <div class="results-line">
+          <span id="resultsLine">Materyaller yükleniyor…</span>
+          <button class="reset-link" id="resetBtn" type="button" hidden>Sıfırla</button>
+        </div>
+
+        <div class="grid" id="materialGrid" aria-live="polite"></div>
+
+        <noscript>
+          <p style="margin-top:20px;color:#a3b6ce">Kart görünümü için JavaScript gerekir. Materyallere doğrudan <code>materyaller/</code> klasöründen de ulaşabilirsiniz.</p>
+        </noscript>
+      </div>
+    </section>
+
+    <!-- ========================== HOW IT WORKS ========================== -->
+    <section class="how" id="nasil">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <span class="section-kicker">Nasıl çalışır?</span>
+            <h2>Üç adımda kütüphane</h2>
+            <p>Materyaller statik dosyalardan oluşur; internet bağlantısı olmadan da açılabilir. En sorunsuz deneyim için siteyi yerel sunucuyla başlatın.</p>
+          </div>
+        </div>
+
+        <div class="steps">
+          <div class="step">
+            <span class="step-num">01</span>
+            <h3>Materyalini bul</h3>
+            <p>Arama kutusuna konu yazın veya “Ders Notu”, “Simülasyon”, “Soru &amp; Çözüm” çipleriyle listeyi daraltın.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">02</span>
+            <h3>Tarayıcıda aç</h3>
+            <p>“Görüntüle”ye basın. PDF'ler yerleşik görüntüleyicide, simülasyonlar ise tam ekran çalışan bir çerçevede açılır.</p>
+          </div>
+          <div class="step">
+            <span class="step-num">03</span>
+            <h3>Deneyerek öğren</h3>
+            <p>Parametreleri değiştirin, devreleri kurun, testleri çözün. İstediğiniz PDF'leri indirip çevrimdışı saklayın.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================ ABOUT ============================ -->
+    <section class="about" id="hakkinda">
+      <div class="container">
+        <div class="about-panel">
+          <div>
+            <span class="section-kicker">Hakkında</span>
+            <h2>Temel elektronik için tek duraklı dijital arşiv</h2>
+            <p>
+              Bu kütüphane, temel elektronik dersinde kullanılan ders notlarını, interaktif
+              öğrenme araçlarını ve soru kaynaklarını tek bir yerde toplar. Amaç; konuları yalnızca
+              okumakla kalmayıp deneyerek, görerek ve soru çözerek pekiştirmek.
+            </p>
+            <ul class="about-list">
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Tüm materyaller tarayıcıda açılır; PDF okuyucu veya ek eklenti gerekmez.</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>İnteraktif araçlar tam ekran modunda, kendi kontrolleriyle çalışır.</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>PDF'ler görüntülenebilir ve indirilebilir; dosyalar yerel arşivde saklanır.</span>
+              </li>
+              <li>
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m5 12.5 4.2 4.2L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <span>Birkaç simülasyon (3B sahne, bazı yazı tipleri) internetten kütüphane yükler; çevrimiçi kullanımda tam performans gösterir.</span>
+              </li>
+            </ul>
+          </div>
+
+          <aside class="about-aside">
+            <h3>Kütüphane özeti</h3>
+            <dl>
+              <div class="row"><dt>Toplam kaynak</dt><dd data-stat="total">23</dd></div>
+              <div class="row"><dt>İnteraktif materyal</dt><dd data-stat="interactive">10</dd></div>
+              <div class="row"><dt>PDF belgesi</dt><dd data-stat="pdf">13</dd></div>
+              <div class="row"><dt>Kategori</dt><dd>4</dd></div>
+              <div class="row"><dt>Çalıştırma</dt><dd>baslat.bat</dd></div>
+              <div class="row"><dt>Teknoloji</dt><dd>HTML · CSS · JS</dd></div>
+            </dl>
+            <div class="info-note" style="margin-top:16px;font-size:.78rem;line-height:1.6;color:#7f97b5">
+              Siteyi başlatmak için klasördeki <code style="font-family:var(--mono);color:#bfe3ff">baslat.bat</code>
+              dosyasına çift tıklayın. Tarayıcı otomatik olarak açılır. Dilerseniz
+              <code style="font-family:var(--mono);color:#bfe3ff">index.html</code> dosyasını doğrudan da açabilirsiniz.
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7z" fill="currentColor"/></svg>
+        <span>Temel Elektronik Kütüphanesi</span>
+      </div>
+      <p class="footer-note">Ders notları, simülasyonlar ve soru bankası · <span id="year">2026</span></p>
+      <nav class="footer-links" aria-label="Alt menü">
+        <a href="#kutuphane">Kaynaklar</a>
+        <a href="materyal.html?m=interaktif-ders-notu">İnteraktif not</a>
+        <a href="#top" id="backToTop">Başa dön ↑</a>
+      </nav>
+    </div>
+  </footer>
+
+  <script src="assets/data.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RC, RL ve RLC Devre Simülasyonu — Günlük Yaşam Laboratuvarı</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+    }
+    input[type="range"] {
+      accent-color: #194b87;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <!-- Üst Başlık ve Devre Seçici -->
+  <header class="border-b border-slate-800/90 bg-slate-900/80 backdrop-blur sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-sky-400">İnteraktif Fizik &amp; Elektronik Laboratuvarı</span>
+        </div>
+        <h1 class="text-xl sm:text-2xl font-bold text-white mt-1">
+          RC, RL ve RLC Devreleri Simülasyonu
+        </h1>
+        <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+          Devre elemanlarını ayarlayın, günlük yaşam uygulamalarını gözlemleyin ve akım/gerilim tepkilerini inceleyin.
+        </p>
+      </div>
+
+      <!-- Devre Tipi Sekmeleri -->
+      <div class="grid grid-cols-3 gap-2 bg-slate-950/80 p-1.5 rounded-xl border border-slate-800 w-full lg:w-auto">
+        <button
+          id="tab-rc"
+          type="button"
+          onclick="selectCircuit('RC')"
+          class="circuit-tab px-4 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-sky-600 text-white shadow-lg shadow-sky-950/60"
+        >
+          <span>RC Devresi</span>
+          <span class="hidden sm:inline text-xs px-1.5 py-0.5 rounded bg-white/15">Silecek</span>
+        </button>
+        <button
+          id="tab-rl"
+          type="button"
+          onclick="selectCircuit('RL')"
+          class="circuit-tab px-4 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800/70"
+        >
+          <span>RL Devresi</span>
+          <span class="hidden sm:inline text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">Motor Kalkışı</span>
+        </button>
+        <button
+          id="tab-rlc"
+          type="button"
+          onclick="selectCircuit('RLC')"
+          class="circuit-tab px-4 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800/70"
+        >
+          <span>RLC Devresi</span>
+          <span class="hidden sm:inline text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">Radyo</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ana İçerik -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Günlük Yaşam Senaryo Bannerı -->
+    <section id="scenario-card" class="rounded-2xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800/70 p-4 sm:p-6 shadow-xl">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1.5 max-w-3xl">
+          <div class="inline-flex items-center gap-2 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            <span id="scenario-badge">Günlük Yaşam Senaryosu: Araba Silecek Zamanlayıcısı</span>
+          </div>
+          <h2 id="scenario-title" class="text-lg sm:text-xl font-bold text-white">
+            RC Zaman Sabiti ile Aralıklı Silecek Çalışması
+          </h2>
+          <p id="scenario-desc" class="text-sm text-slate-300 leading-relaxed">
+            Kondansatörün bir direnç üzerinden dolma süresi (\tau = R \cdot C) tetik eşiğine ulaştığında silecek süpürme döngüsü tetiklenir. Direnç veya sığa arttıkça silecekler daha seyrek çalışır.
+          </p>
+        </div>
+
+        <!-- Hızlı Ön Ayar Butonları -->
+        <div id="presets-container" class="flex flex-wrap gap-2 shrink-0"></div>
+      </div>
+    </section>
+
+    <!-- Üst Grid: Devre & Günlük Yaşam Animasyonu (Sol) + Kontroller (Sağ) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Sol Panel: Canlı Görsel & Animasyon -->
+      <div class="lg:col-span-7 space-y-4">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 overflow-hidden shadow-xl">
+          <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
+            <div class="flex items-center gap-2">
+              <span class="text-sm font-semibold text-white" id="sim-canvas-title">Devre Şeması ve Günlük Yaşam Görseli</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                id="btn-toggle-play"
+                type="button"
+                onclick="togglePlay()"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer"
+              >
+                Duraklat
+              </button>
+              <button
+                id="btn-trigger-pulse"
+                type="button"
+                onclick="triggerEvent()"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer"
+              >
+                Anahtarı Kapat / Tetikle
+              </button>
+              <button
+                type="button"
+                onclick="resetSimulation()"
+                class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
+              >
+                Sıfırla
+              </button>
+            </div>
+          </div>
+
+          <!-- Animasyon Canvas -->
+          <div class="bg-slate-950 relative">
+            <canvas id="circuit-canvas" class="h-[340px] sm:h-[370px]"></canvas>
+          </div>
+
+          <!-- Alt Bilgi Şeridi (Lejant) -->
+          <div class="px-4 py-2.5 bg-slate-900/95 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
+            <div class="flex items-center gap-4">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Akım i(t)
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Gerilim / Kondansatör
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Direnç / Manyetik
+              </span>
+            </div>
+            <span id="live-status-text" class="font-medium text-emerald-300">Durum: Aktif</span>
+          </div>
+        </div>
+
+        <!-- Canlı Ölçüm Kartları -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="metrics-grid">
+          <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5">
+            <div class="text-xs text-slate-400">Anlık Akım i(t)</div>
+            <div id="metric-current" class="text-lg font-bold text-emerald-400 mt-1">0.00 A</div>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5">
+            <div id="metric-2-label" class="text-xs text-slate-400">Kondansatör V_C</div>
+            <div id="metric-2-val" class="text-lg font-bold text-sky-400 mt-1">0.0 V</div>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5">
+            <div id="metric-3-label" class="text-xs text-slate-400">Zaman Sabiti (\tau)</div>
+            <div id="metric-3-val" class="text-lg font-bold text-amber-400 mt-1">1.00 s</div>
+          </div>
+          <div class="rounded-xl border border-slate-800 bg-slate-900/80 p-3.5">
+            <div id="metric-4-label" class="text-xs text-slate-400">Silecek Döngüsü</div>
+            <div id="metric-4-val" class="text-lg font-bold text-purple-400 mt-1">0 kez</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sağ Panel: Parametre Kontrolleri ve Formül Özeti -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:p-5 shadow-xl space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <h3 class="text-base font-bold text-white">Devre Parametreleri</h3>
+            <span class="text-xs text-slate-400">Anlık etki eder</span>
+          </div>
+
+          <!-- Direnç R -->
+          <div>
+            <div class="flex justify-between text-sm mb-1.5">
+              <label for="slider-r" class="font-medium text-slate-200">Direnç (R)</label>
+              <span id="val-r" class="font-mono text-amber-300 font-semibold">100 \Omega</span>
+            </div>
+            <input id="slider-r" type="range" min="10" max="500" step="5" value="100" class="w-full cursor-pointer" oninput="onParamChange()" />
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+              <span>10 \Omega</span>
+              <span>500 \Omega</span>
+            </div>
+          </div>
+
+          <!-- Kondansatör C (RC ve RLC için aktif) -->
+          <div id="control-c">
+            <div class="flex justify-between text-sm mb-1.5">
+              <label for="slider-c" class="font-medium text-slate-200">Kondansatör Sığası (C)</label>
+              <span id="val-c" class="font-mono text-sky-300 font-semibold">10.0 mF</span>
+            </div>
+            <input id="slider-c" type="range" min="1" max="50" step="0.5" value="10" class="w-full cursor-pointer" oninput="onParamChange()" />
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+              <span>1.0 mF</span>
+              <span>50.0 mF</span>
+            </div>
+          </div>
+
+          <!-- Bobin L (RL ve RLC için aktif) -->
+          <div id="control-l" class="hidden">
+            <div class="flex justify-between text-sm mb-1.5">
+              <label for="slider-l" class="font-medium text-slate-200">Bobin Endüktansı (L)</label>
+              <span id="val-l" class="font-mono text-indigo-300 font-semibold">200 mH</span>
+            </div>
+            <input id="slider-l" type="range" min="20" max="1000" step="10" value="200" class="w-full cursor-pointer" oninput="onParamChange()" />
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+              <span>20 mH</span>
+              <span>1000 mH</span>
+            </div>
+          </div>
+
+          <!-- Kaynak Gerilimi V -->
+          <div>
+            <div class="flex justify-between text-sm mb-1.5">
+              <label for="slider-v" class="font-medium text-slate-200">Kaynak Gerilimi (V)</label>
+              <span id="val-v" class="font-mono text-emerald-300 font-semibold">12.0 V</span>
+            </div>
+            <input id="slider-v" type="range" min="3" max="24" step="0.5" value="12" class="w-full cursor-pointer" oninput="onParamChange()" />
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+              <span>3.0 V</span>
+              <span>24.0 V</span>
+            </div>
+          </div>
+
+          <!-- Frekans f (RLC rezonans/radyo modu için) -->
+          <div id="control-f" class="hidden">
+            <div class="flex justify-between text-sm mb-1.5">
+              <label for="slider-f" class="font-medium text-slate-200">Yayın / Sinyal Frekansı (f)</label>
+              <span id="val-f" class="font-mono text-rose-300 font-semibold">100 Hz</span>
+            </div>
+            <input id="slider-f" type="range" min="20" max="300" step="2" value="100" class="w-full cursor-pointer" oninput="onParamChange()" />
+            <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+              <span>20 Hz</span>
+              <span>300 Hz</span>
+            </div>
+          </div>
+
+          <!-- Matematiksel Not Kutusu -->
+          <div class="rounded-xl bg-slate-950/90 border border-slate-800 p-3.5 space-y-1.5">
+            <div class="text-xs font-semibold text-sky-400 uppercase tracking-wide">Temel Bağıntılar</div>
+            <p id="formula-text" class="text-xs sm:text-sm font-mono text-slate-200 leading-relaxed">
+              \tau = R \cdot C &nbsp;|&nbsp; V_C(t) = V \cdot (1 - e^{-t/\tau})
+            </p>
+            <p id="explanation-text" class="text-xs text-slate-400 leading-relaxed">
+              Kondansatör gerilimi eşik değerine ulaştığında silecek kolu tek bir süpürme hareketi yapar ve devre boşalıp yeniden dolar.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alt Panel: Zaman / Frekans Osiloskop Grafiği -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/90 overflow-hidden shadow-xl">
+      <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 id="scope-title" class="text-sm sm:text-base font-bold text-white">Gerçek Zamanlı Osiloskop Grafiği</h3>
+          <p id="scope-subtitle" class="text-xs text-slate-400">Kondansatör gerilimi V_C(t) ve akım i(t) değişimi</p>
+        </div>
+        <div class="flex items-center gap-4 text-xs">
+          <span class="inline-flex items-center gap-1.5 text-sky-300">
+            <span class="w-3 h-0.5 bg-sky-400 inline-block"></span> <span id="legend-1">Gerilim V_C(t)</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-emerald-300">
+            <span class="w-3 h-0.5 bg-emerald-400 inline-block"></span> <span id="legend-2">Akım i(t)</span>
+          </span>
+          <span id="legend-3-wrap" class="hidden items-center gap-1.5 text-amber-300">
+            <span class="w-3 h-0.5 bg-amber-400 inline-block"></span> <span id="legend-3">Rezonans / Genlik</span>
+          </span>
+        </div>
+      </div>
+      <div class="bg-slate-950 p-2">
+        <canvas id="scope-canvas" class="h-[220px] sm:h-[240px]"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // =========================================================================
+    // DURUM YÖNETİMİ VE SİMÜLASYON DEĞİŞKENLERİ
+    // =========================================================================
+    const state = {
+      circuit: 'RC', // 'RC', 'RL', 'RLC'
+      isPlaying: true,
+      time: 0,
+      dt: 0.016,
+
+      // Devre parametreleri
+      R: 100,   // Ohm
+      C: 0.01,  // Farad (10 mF)
+      L: 0.2,   // Henry (200 mH)
+      V: 12,    // Volt
+      f: 100,   // Hz (RLC için)
+
+      // Dinamik değişkenler
+      vc: 0,        // Kondansatör gerilimi (V)
+      current: 0,   // Devre akımı (A)
+      q: 0,         // Yük (C)
+      di_dt: 0,     // Akım değişim hızı (A/s)
+      phase: 0,     // Faz açısı (rad)
+
+      // Günlük yaşam animasyon değişkenleri
+      wiperAngle: -0.65,   // Silecek açısı (rad)
+      wiperSweeping: false,
+      wiperProgress: 0,
+      wiperCount: 0,
+      motorAngle: 0,       // Motor pervanesi dönüş açısı (rad)
+      motorSpeedRatio: 0,  // 0..1 arası motor hız oranı
+      radioTuningGain: 0,  // 0..1 arası radyo sinyal netliği
+
+      // Osiloskop geçmişi
+      history: []
+    };
+
+    const MAX_HISTORY = 260;
+
+    // Senaryo tanımları
+    const SCENARIOS = {
+      RC: {
+        badge: 'Günlük Yaşam Senaryosu: Araba Silecek Zamanlayıcısı',
+        title: 'RC Zaman Sabiti ile Aralıklı Silecek Çalışması',
+        desc: 'Kondansatör bir direnç üzerinden dolarak eşik gerilime (örneğin %75·V) ulaştığında silecek motoru tek bir süpürme hareketi tetikler, kondansatör deşarj olur ve yeni bekleme süresi başlar.',
+        formula: 'τ = R · C   |   V_C(t) = V · (1 - e^{-t/τ})',
+        explanation: 'R veya C büyüdüğünde zaman sabiti (τ) artar; sileceklerin iki turu arasındaki bekleme süresi uzar.',
+        scopeTitle: 'RC Zaman Tepkisi Grafiği',
+        scopeSubtitle: 'Kondansatör gerilimi V_C(t) ve şarj/deşarj akımı i(t)',
+        legend1: 'Kondansatör Gerilimi V_C(t)',
+        legend2: 'Devre Akımı i(t)',
+        presets: [
+          { label: 'Hızlı Yağmur', R: 50, C: 0.008, V: 12 },
+          { label: 'Normal Çisenti', R: 120, C: 0.012, V: 12 },
+          { label: 'Uzun Aralık', R: 280, C: 0.025, V: 12 }
+        ]
+      },
+      RL: {
+        badge: 'Günlük Yaşam Senaryosu: Yumuşak Kalkışlı (Soft-Start) El Matkabı / Motor',
+        title: 'RL Devresi ile Motorun Sarsıntısız Kademeli Hızlanması',
+        desc: 'Matkap veya elektrik süpürgesi tetiğine basıldığında bobin sargıları ani akım sıçramasını engeller. Akım zaman sabiti (τ_L = L/R) boyunca yavaşça yükselir ve motor pervanesi sarsılmadan hızlanır.',
+        formula: 'τ_L = L / R   |   i(t) = (V/R) · (1 - e^{-t/τ_L})',
+        explanation: 'Bobin endüktansı (L) büyüdükçe motor daha yumuşak ve yavaş hızlanır; "Anahtarı Kapat / Tetikle" ile motoru durdurup kalkışı tekrar izleyebilirsiniz.',
+        scopeTitle: 'RL Akım Yükselme & Bobin Gerilimi Grafiği',
+        scopeSubtitle: 'Motor akımı i(t) ve bobinin karşı koyduğu gerilim V_L(t)',
+        legend1: 'Bobin Karşı Gerilimi V_L(t)',
+        legend2: 'Motor Akımı i(t) (Hız)',
+        presets: [
+          { label: 'Seri Kalkış (Küçük L)', R: 180, L: 0.08, V: 12 },
+          { label: 'Dengeli Matkap', R: 100, L: 0.30, V: 12 },
+          { label: 'Çok Yumuşak Kalkış', R: 50, L: 0.85, V: 12 }
+        ]
+      },
+      RLC: {
+        badge: 'Günlük Yaşam Senaryosu: FM/AM Radyo İstasyon Seçimi',
+        title: 'Seri RLC Devresinde Rezonans ve Radyo Sinyal Yakalama',
+        desc: 'Radyo alıcılarında RLC devresi, ayarlanan frekans (f) devrenin doğal rezonans frekansına (f₀) yaklaştığında maksimum akım ve sinyal genliği üretir; istasyon sesi netleşir.',
+        formula: 'f₀ = 1 / (2π√(LC))   |   Z = √(R² + (X_L - X_C)²)',
+        explanation: 'Kaynak frekansı f ile rezonans frekansı f₀ birbirine yaklaştığında empedans (Z) en küçük değerine iner ve sinyal alımı zirve yapar.',
+        scopeTitle: 'RLC Frekans & Rezonans Tepki Eğrisi',
+        scopeSubtitle: 'Frekansa (f) bağlı sinyal genliği / akım tepkisi ve rezonans noktası',
+        legend1: 'Rezonans Eğrisi |I(f)|',
+        legend2: 'Anlık Çalışma Noktası',
+        presets: [
+          { label: 'Rezonansa Ayarla (f ≈ f₀)', autoTune: true },
+          { label: 'Düşük Frekans', f: 45, R: 60, L: 0.35, C: 0.015 },
+          { label: 'Yüksek Frekans', f: 220, R: 60, L: 0.12, C: 0.004 }
+        ]
+      }
+    };
+
+    // =========================================================================
+    // DEVRE SEÇİMİ VE PARAMETRE GÜNCELLEME
+    // =========================================================================
+    function selectCircuit(type) {
+      state.circuit = type;
+
+      // Sekme stilleri
+      document.querySelectorAll('.circuit-tab').forEach(btn => {
+        btn.className = 'circuit-tab px-4 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 text-slate-300 hover:text-white hover:bg-slate-800/70 cursor-pointer';
+      });
+      const activeTab = document.getElementById('tab-' + type.toLowerCase());
+      activeTab.className = 'circuit-tab px-4 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 bg-sky-600 text-white shadow-lg shadow-sky-950/60 cursor-pointer';
+
+      // Kontrollerin görünürlüğü
+      document.getElementById('control-c').classList.toggle('hidden', type === 'RL');
+      document.getElementById('control-l').classList.toggle('hidden', type === 'RC');
+      document.getElementById('control-f').classList.toggle('hidden', type !== 'RLC');
+      document.getElementById('legend-3-wrap').classList.toggle('hidden', type !== 'RLC');
+      document.getElementById('legend-3-wrap').classList.toggle('flex', type === 'RLC');
+
+      // Senaryo metinleri ve ön ayar butonları
+      const sc = SCENARIOS[type];
+      document.getElementById('scenario-badge').textContent = sc.badge;
+      document.getElementById('scenario-title').textContent = sc.title;
+      document.getElementById('scenario-desc').textContent = sc.desc;
+      document.getElementById('formula-text').textContent = sc.formula;
+      document.getElementById('explanation-text').textContent = sc.explanation;
+      document.getElementById('scope-title').textContent = sc.scopeTitle;
+      document.getElementById('scope-subtitle').textContent = sc.scopeSubtitle;
+      document.getElementById('legend-1').textContent = sc.legend1;
+      document.getElementById('legend-2').textContent = sc.legend2;
+
+      renderPresets(type);
+
+      // Devreye uygun başlangıç parametreleri
+      if (type === 'RC') {
+        setSliderValues({ R: 120, C: 0.012, V: 12 });
+      } else if (type === 'RL') {
+        setSliderValues({ R: 100, L: 0.25, V: 12 });
+      } else if (type === 'RLC') {
+        setSliderValues({ R: 60, L: 0.25, C: 0.01, V: 12, f: 100 });
+      }
+
+      resetSimulation();
+    }
+
+    function setSliderValues({ R, C, L, V, f }) {
+      if (R !== undefined) {
+        state.R = R;
+        document.getElementById('slider-r').value = R;
+      }
+      if (C !== undefined) {
+        state.C = C;
+        document.getElementById('slider-c').value = C * 1000; // mF slider
+      }
+      if (L !== undefined) {
+        state.L = L;
+        document.getElementById('slider-l').value = L * 1000; // mH slider
+      }
+      if (V !== undefined) {
+        state.V = V;
+        document.getElementById('slider-v').value = V;
+      }
+      if (f !== undefined) {
+        state.f = f;
+        document.getElementById('slider-f').value = f;
+      }
+      updateParamLabels();
+    }
+
+    function onParamChange() {
+      state.R = parseFloat(document.getElementById('slider-r').value);
+      state.C = parseFloat(document.getElementById('slider-c').value) / 1000; // F
+      state.L = parseFloat(document.getElementById('slider-l').value) / 1000; // H
+      state.V = parseFloat(document.getElementById('slider-v').value);
+      state.f = parseFloat(document.getElementById('slider-f').value);
+      updateParamLabels();
+    }
+
+    function updateParamLabels() {
+      document.getElementById('val-r').textContent = `${state.R.toFixed(0)} Ω`;
+      document.getElementById('val-c').textContent = `${(state.C * 1000).toFixed(1)} mF`;
+      document.getElementById('val-l').textContent = `${(state.L * 1000).toFixed(0)} mH`;
+      document.getElementById('val-v').textContent = `${state.V.toFixed(1)} V`;
+      document.getElementById('val-f').textContent = `${state.f.toFixed(0)} Hz`;
+    }
+
+    function renderPresets(type) {
+      const container = document.getElementById('presets-container');
+      container.innerHTML = '';
+      SCENARIOS[type].presets.forEach(p => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = p.label;
+        btn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-700 transition cursor-pointer';
+        btn.onclick = () => {
+          if (p.autoTune) {
+            const f0 = 1 / (2 * Math.PI * Math.sqrt(state.L * state.C));
+            const clampedF = Math.max(20, Math.min(300, Math.round(f0)));
+            setSliderValues({ f: clampedF });
+          } else {
+            setSliderValues(p);
+          }
+        };
+        container.appendChild(btn);
+      });
+    }
+
+    function togglePlay() {
+      state.isPlaying = !state.isPlaying;
+      const btn = document.getElementById('btn-toggle-play');
+      btn.textContent = state.isPlaying ? 'Duraklat' : 'Devam Et';
+      btn.className = state.isPlaying
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition cursor-pointer'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white transition cursor-pointer';
+    }
+
+    function triggerEvent() {
+      if (state.circuit === 'RC') {
+        // Sileceği manuel tetikle ve kondansatörü boşaltıp yeni döngü başlat
+        state.wiperSweeping = true;
+        state.wiperProgress = 0;
+        state.vc = state.V * 0.15;
+        state.wiperCount += 1;
+      } else if (state.circuit === 'RL') {
+        // Motoru durdurup yeniden tetikleyerek yumuşak kalkışı baştan gözlemle
+        state.current = 0;
+        state.motorSpeedRatio = 0;
+      } else if (state.circuit === 'RLC') {
+        // Rezonans frekansına otomatik kilitle
+        const f0 = 1 / (2 * Math.PI * Math.sqrt(state.L * state.C));
+        const clampedF = Math.max(20, Math.min(300, Math.round(f0)));
+        setSliderValues({ f: clampedF });
+      }
+    }
+
+    function resetSimulation() {
+      state.time = 0;
+      state.vc = 0;
+      state.current = 0;
+      state.q = 0;
+      state.di_dt = 0;
+      state.phase = 0;
+      state.wiperAngle = -0.65;
+      state.wiperSweeping = false;
+      state.wiperProgress = 0;
+      state.wiperCount = 0;
+      state.motorAngle = 0;
+      state.motorSpeedRatio = 0;
+      state.history = [];
+    }
+
+    // =========================================================================
+    // FİZİK HESAPLAMALARI (ADIM ADIM)
+    // =========================================================================
+    function stepPhysics(dt) {
+      state.time += dt;
+      const { R, C, L, V, f } = state;
+
+      if (state.circuit === 'RC') {
+        const tau = Math.max(0.05, R * C); // Saniye cinsinden zaman sabiti
+        const threshold = 0.78 * V;
+
+        if (!state.wiperSweeping) {
+          // Kondansatör dolumu: dVc/dt = (V - Vc) / tau
+          const dvc = ((V - state.vc) / tau) * dt;
+          state.vc = Math.min(V, state.vc + dvc);
+          state.current = (V - state.vc) / R;
+
+          // Eşik gerilimine ulaşıldığında silecek tetiklenir
+          if (state.vc >= threshold) {
+            state.wiperSweeping = true;
+            state.wiperProgress = 0;
+            state.wiperCount += 1;
+          }
+        } else {
+          // Silecek süpürme döngüsü ve kondansatörün hızlı deşarjı
+          state.wiperProgress += dt * 1.85;
+          state.vc = Math.max(0, state.vc - (V / 0.25) * dt);
+          state.current = -state.vc / (R * 0.25);
+
+          // İleri-geri süpürme açısı (-0.65 rad -> +0.65 rad -> -0.65 rad)
+          const p = Math.min(1, state.wiperProgress);
+          const wave = Math.sin(p * Math.PI);
+          state.wiperAngle = -0.65 + wave * 1.35;
+
+          if (state.wiperProgress >= 1) {
+            state.wiperSweeping = false;
+            state.wiperAngle = -0.65;
+            state.vc = 0.05 * V;
+          }
+        }
+
+        state.q = C * state.vc;
+        state.history.push({
+          t: state.time,
+          m1: state.vc / Math.max(1, V), // Normalize 0..1
+          m2: Math.max(-1, Math.min(1, state.current / Math.max(0.05, V / R)))
+        });
+
+        // Metrikleri güncelle
+        document.getElementById('metric-current').textContent = `${state.current.toFixed(3)} A`;
+        document.getElementById('metric-2-label').textContent = 'Kondansatör V_C';
+        document.getElementById('metric-2-val').textContent = `${state.vc.toFixed(2)} V`;
+        document.getElementById('metric-3-label').textContent = 'Zaman Sabiti (τ = RC)';
+        document.getElementById('metric-3-val').textContent = `${tau.toFixed(2)} s`;
+        document.getElementById('metric-4-label').textContent = 'Silecek Süpürme';
+        document.getElementById('metric-4-val').textContent = `${state.wiperCount} kez`;
+
+        document.getElementById('live-status-text').textContent = state.wiperSweeping
+          ? 'Durum: Silecek süpürüyor, kondansatör boşalıyor'
+          : `Durum: Kondansatör doluyor (${((state.vc / threshold) * 100).toFixed(0)}% eşik)`;
+      }
+
+      else if (state.circuit === 'RL') {
+        const tauL = Math.max(0.05, L / R);
+        const steadyCurrent = V / R;
+
+        // Bobin akımı yükselmesi: di/dt = (V - i*R) / L
+        const prevI = state.current;
+        const di = ((V - state.current * R) / Math.max(0.01, L)) * dt;
+        state.current = Math.max(0, Math.min(steadyCurrent, state.current + di));
+        state.di_dt = (state.current - prevI) / dt;
+
+        // Motor hızı akımla orantılı olarak kademeli yükselir
+        state.motorSpeedRatio = Math.min(1, state.current / Math.max(0.001, steadyCurrent));
+        const maxAngularSpeed = 18; // rad/s görsel dönüş hızı
+        state.motorAngle += state.motorSpeedRatio * maxAngularSpeed * dt;
+
+        const vl = Math.max(0, V - state.current * R);
+        state.history.push({
+          t: state.time,
+          m1: Math.max(-1, Math.min(1, vl / Math.max(1, V))),
+          m2: state.motorSpeedRatio
+        });
+
+        document.getElementById('metric-current').textContent = `${state.current.toFixed(3)} A`;
+        document.getElementById('metric-2-label').textContent = 'Bobin Gerilimi V_L';
+        document.getElementById('metric-2-val').textContent = `${vl.toFixed(2)} V`;
+        document.getElementById('metric-3-label').textContent = 'Zaman Sabiti (τ_L = L/R)';
+        document.getElementById('metric-3-val').textContent = `${tauL.toFixed(2)} s`;
+        document.getElementById('metric-4-label').textContent = 'Motor Devri / Hızı';
+        document.getElementById('metric-4-val').textContent = `%${(state.motorSpeedRatio * 100).toFixed(0)}`;
+        document.getElementById('metric-4-val').className = state.motorSpeedRatio > 0.92
+          ? 'text-lg font-bold text-emerald-400 mt-1'
+          : 'text-lg font-bold text-amber-400 mt-1';
+
+        document.getElementById('live-status-text').textContent = state.motorSpeedRatio > 0.95
+          ? `Durum: Motor tam hıza ulaştı (V_L ≈ 0 V, I_max = ${steadyCurrent.toFixed(2)} A)`
+          : `Durum: Bobin ani akımı frenliyor — Motor yumuşak hızlanıyor (%${(state.motorSpeedRatio * 100).toFixed(0)})`;
+      }
+
+      else if (state.circuit === 'RLC') {
+        const omega = 2 * Math.PI * f;
+        const omega0 = 1 / Math.sqrt(Math.max(0.0001, L * C));
+        const f0 = omega0 / (2 * Math.PI);
+        const XL = omega * L;
+        const XC = 1 / Math.max(0.0001, omega * C);
+        const Z = Math.sqrt(R * R + Math.pow(XL - XC, 2));
+        const iPeak = V / Z;
+        const iMaxAtResonance = V / R;
+        const selectivity = Math.min(1, iPeak / Math.max(0.001, iMaxAtResonance));
+
+        state.phase += omega * dt * 0.04; // Görsel animasyon için ölçeklenmiş faz
+        state.current = iPeak * Math.sin(state.phase);
+        state.radioTuningGain = selectivity;
+
+        const detuning = Math.abs(f - f0);
+        const isTuned = detuning < Math.max(4, f0 * 0.06);
+
+        state.history.push({
+          t: state.time,
+          m1: selectivity,
+          m2: 0.5 + 0.5 * Math.sin(state.phase) * selectivity
+        });
+
+        document.getElementById('metric-current').textContent = `${Math.abs(state.current).toFixed(3)} A`;
+        document.getElementById('metric-2-label').textContent = 'Rezonans Frekansı f₀';
+        document.getElementById('metric-2-val').textContent = `${f0.toFixed(1)} Hz`;
+        document.getElementById('metric-3-label').textContent = 'Empedans |Z|';
+        document.getElementById('metric-3-val').textContent = `${Z.toFixed(1)} Ω`;
+        document.getElementById('metric-4-label').textContent = 'Sinyal Netliği';
+        document.getElementById('metric-4-val').textContent = `%${(selectivity * 100).toFixed(0)}`;
+        document.getElementById('metric-4-val').className = isTuned
+          ? 'text-lg font-bold text-emerald-400 mt-1'
+          : 'text-lg font-bold text-sky-400 mt-1';
+
+        document.getElementById('live-status-text').textContent = isTuned
+          ? `Durum: REZONANS YAKALANDI! (f ≈ f₀ = ${f0.toFixed(1)} Hz — İstasyon net)`
+          : `Durum: Ayarlanıyor — Kaynak: ${f.toFixed(0)} Hz | Rezonans f₀: ${f0.toFixed(1)} Hz`;
+      }
+
+      if (state.history.length > MAX_HISTORY) {
+        state.history.shift();
+      }
+    }
+
+    // =========================================================================
+    // CANVAS ÇİZİMLERİ (DEVRE ŞEMASI + GÜNLÜK YAŞAM + OSİLOSKOP)
+    // =========================================================================
+    const circuitCanvas = document.getElementById('circuit-canvas');
+    const scopeCanvas = document.getElementById('scope-canvas');
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+
+      const cRect = circuitCanvas.getBoundingClientRect();
+      circuitCanvas.width = Math.max(300, Math.floor(cRect.width * dpr));
+      circuitCanvas.height = Math.max(220, Math.floor(cRect.height * dpr));
+
+      const sRect = scopeCanvas.getBoundingClientRect();
+      scopeCanvas.width = Math.max(300, Math.floor(sRect.width * dpr));
+      scopeCanvas.height = Math.max(160, Math.floor(sRect.height * dpr));
+    }
+
+    function drawCircuitAndEverydayScene() {
+      const ctx = circuitCanvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const w = circuitCanvas.width / dpr;
+      const h = circuitCanvas.height / dpr;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      // Arka plan ızgara
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.06)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 24) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = 0; y < h; y += 24) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      const isWide = w >= 600;
+      const loopW = isWide ? Math.min(310, w * 0.46) : Math.min(w - 40, 320);
+      const loopH = isWide ? 215 : 165;
+      const loopX = isWide ? 36 : (w - loopW) / 2;
+      const loopY = isWide ? (h - loopH) / 2 + 6 : 22;
+
+      // 1) Devre tel çerçevesi
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.strokeRect(loopX, loopY, loopW, loopH);
+
+      // Aktif akım parıltısı
+      const flowIntensity = Math.min(1, Math.abs(state.current) / Math.max(0.1, state.V / Math.max(20, state.R)));
+      if (flowIntensity > 0.03) {
+        ctx.strokeStyle = `rgba(52, 211, 153, ${0.25 + flowIntensity * 0.65})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([8, 10]);
+        ctx.lineDashOffset = -state.time * 70 * (state.current >= 0 ? 1 : -1);
+        ctx.strokeRect(loopX, loopY, loopW, loopH);
+        ctx.setLineDash([]);
+      }
+
+      // Sol kenar: Gerilim Kaynağı V
+      const srcY = loopY + loopH / 2;
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(loopX - 14, srcY - 26, 28, 52);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(loopX - 14, srcY - 10);
+      ctx.lineTo(loopX + 14, srcY - 10);
+      ctx.moveTo(loopX - 8, srcY + 8);
+      ctx.lineTo(loopX + 8, srcY + 8);
+      ctx.stroke();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillText(`V = ${state.V.toFixed(0)}V`, loopX - 32, srcY - 32);
+
+      // Üst kenar: Direnç R
+      const resX = loopX + loopW * 0.34;
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(resX - 28, loopY - 12, 56, 24);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(resX - 28, loopY);
+      const zigSteps = 6;
+      for (let i = 0; i <= zigSteps; i++) {
+        const px = resX - 28 + (56 / zigSteps) * i;
+        const py = loopY + (i === 0 || i === zigSteps ? 0 : (i % 2 === 0 ? -8 : 8));
+        ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.fillStyle = '#fde68a';
+      ctx.font = 'bold 12px Inter, sans-serif';
+      ctx.fillText(`R (${state.R}Ω)`, resX - 18, loopY - 18);
+
+      // Sağ kenar & alt kenar: Devre tipine göre elemanlar
+      if (state.circuit === 'RC') {
+        // Sağ kenarda Kondansatör C
+        const capY = loopY + loopH / 2;
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(loopX + loopW - 16, capY - 14, 32, 28);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(loopX + loopW - 14, capY - 7);
+        ctx.lineTo(loopX + loopW + 14, capY - 7);
+        ctx.moveTo(loopX + loopW - 14, capY + 7);
+        ctx.lineTo(loopX + loopW + 14, capY + 7);
+        ctx.stroke();
+
+        // Kondansatör doluluk göstergesi
+        const chargeRatio = Math.min(1, state.vc / Math.max(0.1, state.V));
+        ctx.fillStyle = `rgba(56, 189, 248, ${0.2 + chargeRatio * 0.7})`;
+        ctx.fillRect(loopX + loopW + 20, capY - 18, 8, 36 * chargeRatio);
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(loopX + loopW + 20, capY - 18, 8, 36);
+
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.fillText(`C (${(state.C * 1000).toFixed(0)}mF)`, loopX + loopW - 22, capY - 24);
+      }
+      else if (state.circuit === 'RL') {
+        // Sağ kenarda Bobin L
+        const coilY = loopY + loopH / 2;
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(loopX + loopW - 15, coilY - 28, 30, 56);
+        ctx.strokeStyle = '#a78bfa';
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 4; i++) {
+          const cy = coilY - 20 + i * 13;
+          ctx.beginPath();
+          ctx.arc(loopX + loopW, cy + 6, 7, -Math.PI / 2, Math.PI / 2);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#ddd6fe';
+        ctx.font = 'bold 12px Inter, sans-serif';
+        ctx.fillText(`L (${(state.L * 1000).toFixed(0)}mH)`, loopX + loopW - 24, coilY - 35);
+      }
+      else if (state.circuit === 'RLC') {
+        // Üst sağda Bobin L, sağ kenarda Kondansatör C
+        const coilX = loopX + loopW * 0.74;
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(coilX - 24, loopY - 12, 48, 24);
+        ctx.strokeStyle = '#a78bfa';
+        ctx.lineWidth = 2.5;
+        for (let i = 0; i < 4; i++) {
+          const cx = coilX - 18 + i * 12;
+          ctx.beginPath();
+          ctx.arc(cx + 6, loopY, 6, Math.PI, 0);
+          ctx.stroke();
+        }
+        ctx.fillStyle = '#ddd6fe';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText(`L`, coilX - 4, loopY - 18);
+
+        const capY = loopY + loopH / 2;
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(loopX + loopW - 16, capY - 12, 32, 24);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(loopX + loopW - 14, capY - 6);
+        ctx.lineTo(loopX + loopW + 14, capY - 6);
+        ctx.moveTo(loopX + loopW - 14, capY + 6);
+        ctx.lineTo(loopX + loopW + 14, capY + 6);
+        ctx.stroke();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.font = 'bold 11px Inter, sans-serif';
+        ctx.fillText(`C`, loopX + loopW + 18, capY + 4);
+      }
+
+      // 2) Günlük Yaşam Görseli (Sağ veya Alt Bölge)
+      const sceneX = isWide ? loopX + loopW + 58 : 20;
+      const sceneY = isWide ? loopY - 8 : loopY + loopH + 26;
+      const sceneW = isWide ? Math.max(210, w - sceneX - 20) : w - 40;
+      const sceneH = isWide ? loopH + 16 : Math.max(125, h - sceneY - 12);
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, sceneX, sceneY, sceneW, sceneH, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      if (state.circuit === 'RC') {
+        drawWiperScene(ctx, sceneX, sceneY, sceneW, sceneH);
+      } else if (state.circuit === 'RL') {
+        drawMotorSoftStartScene(ctx, sceneX, sceneY, sceneW, sceneH);
+      } else if (state.circuit === 'RLC') {
+        drawRadioScene(ctx, sceneX, sceneY, sceneW, sceneH);
+      }
+
+      ctx.restore();
+    }
+
+    function drawWiperScene(ctx, x, y, w, h) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.fillText('GÜNLÜK YAŞAM: ARAÇ CAM SİLECEĞİ', x + 12, y + 20);
+
+      // Cam alanı
+      const gx = x + 14;
+      const gy = y + 28;
+      const gw = w - 28;
+      const gh = h - 42;
+      ctx.fillStyle = '#0c192c';
+      roundRect(ctx, gx, gy, gw, gh, 10);
+      ctx.fill();
+
+      // Yağmur damlaları
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.55)';
+      ctx.lineWidth = 1.5;
+      for (let i = 0; i < 14; i++) {
+        const rx = gx + ((i * 37 + state.time * 40) % Math.max(20, gw - 16)) + 8;
+        const ry = gy + ((i * 29 + state.time * 190) % Math.max(20, gh - 16)) + 6;
+        ctx.beginPath();
+        ctx.moveTo(rx, ry);
+        ctx.lineTo(rx - 3, ry + 9);
+        ctx.stroke();
+      }
+
+      // Silecek pivotu ve kolu
+      const pivotX = gx + gw * 0.5;
+      const pivotY = gy + gh - 10;
+      const bladeLen = Math.min(gw * 0.42, gh * 0.72);
+
+      ctx.save();
+      ctx.translate(pivotX, pivotY);
+      ctx.rotate(state.wiperAngle);
+
+      // Süpürülen iz
+      ctx.strokeStyle = state.wiperSweeping ? 'rgba(52, 211, 153, 0.75)' : 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -bladeLen);
+      ctx.stroke();
+
+      // Süpürge lastiği
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-16, -bladeLen + 4);
+      ctx.lineTo(16, -bladeLen + 4);
+      ctx.stroke();
+
+      ctx.restore();
+
+      // Pivot göbeği
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(pivotX, pivotY, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawMotorSoftStartScene(ctx, x, y, w, h) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.fillText('GÜNLÜK YAŞAM: YUMUŞAK KALKIŞLI MOTOR', x + 12, y + 20);
+
+      const cx = x + w * 0.42;
+      const cy = y + h * 0.54;
+      const radius = Math.min(w * 0.24, h * 0.30, 44);
+
+      // Motor dış gövdesi ve bobin sargı parıltısı
+      const speed = state.motorSpeedRatio;
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = speed > 0.9 ? '#34d399' : '#a78bfa';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius + 8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Dönen pervane / matkap ucu kanatları
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(state.motorAngle);
+
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.fillStyle = speed > 0.9 ? '#34d399' : '#38bdf8';
+        roundRect(ctx, -4, -radius + 4, 8, radius - 8, 3);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Merkez mil
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(cx, cy, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sağ tarafta dikey hız / devir göstergesi (RPM Bar)
+      const barX = x + w - 42;
+      const barY = y + 36;
+      const barW = 16;
+      const barH = h - 54;
+
+      ctx.fillStyle = '#020617';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.5;
+      roundRect(ctx, barX, barY, barW, barH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      const fillH = Math.max(2, (barH - 4) * speed);
+      ctx.fillStyle = speed > 0.9 ? '#34d399' : '#fbbf24';
+      roundRect(ctx, barX + 2, barY + barH - 2 - fillH, barW - 4, fillH, 4);
+      ctx.fill();
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.fillText('HIZ', barX - 1, barY - 5);
+    }
+
+    function drawRadioScene(ctx, x, y, w, h) {
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.fillText('GÜNLÜK YAŞAM: RADYO ALICI REZONANSI', x + 12, y + 20);
+
+      const boxX = x + 16;
+      const boxY = y + 32;
+      const boxW = w - 32;
+      const boxH = h - 46;
+
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = state.radioTuningGain > 0.85 ? '#34d399' : '#334155';
+      ctx.lineWidth = 2;
+      roundRect(ctx, boxX, boxY, boxW, boxH, 10);
+      ctx.fill();
+      ctx.stroke();
+
+      // Hoparlör dalgaları (rezonans netliğine göre)
+      const spX = boxX + 34;
+      const spY = boxY + boxH * 0.55;
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.arc(spX, spY, 16, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(spX, spY, 7 + state.radioTuningGain * 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      for (let i = 1; i <= 3; i++) {
+        ctx.strokeStyle = `rgba(52, 211, 153, ${state.radioTuningGain * (0.9 - i * 0.2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(spX + 6, spY, 16 + i * 9 + ((state.time * 24) % 9), -0.7, 0.7);
+        ctx.stroke();
+      }
+
+      // Frekans skalası metni
+      const f0 = 1 / (2 * Math.PI * Math.sqrt(Math.max(0.0001, state.L * state.C)));
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = 'bold 11px Inter, sans-serif';
+      ctx.fillText(`Ayar: ${state.f.toFixed(0)} Hz`, boxX + boxW * 0.45, boxY + 24);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillText(`f₀: ${f0.toFixed(1)} Hz`, boxX + boxW * 0.45, boxY + 42);
+    }
+
+    // =========================================================================
+    // OSİLOSKOP / FREKANS GRAFİĞİ ÇİZİMİ
+    // =========================================================================
+    function drawScopeCanvas() {
+      const ctx = scopeCanvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const w = scopeCanvas.width / dpr;
+      const h = scopeCanvas.height / dpr;
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 42;
+      const padR = 18;
+      const padT = 18;
+      const padB = 26;
+      const plotW = Math.max(60, w - padL - padR);
+      const plotH = Math.max(60, h - padT - padB);
+
+      // Izgara çizgileri
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const gy = padT + (plotH / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(padL, gy);
+        ctx.lineTo(padL + plotW, gy);
+        ctx.stroke();
+      }
+
+      if (state.circuit !== 'RLC') {
+        // Orta sıfır çizgisi
+        const midY = padT + plotH * 0.5;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.25)';
+        ctx.beginPath();
+        ctx.moveTo(padL, midY);
+        ctx.lineTo(padL + plotW, midY);
+        ctx.stroke();
+
+        // Seri 1: Gerilim / Normalleştirilmiş değer (Mavi)
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        state.history.forEach((pt, idx) => {
+          const px = padL + (idx / Math.max(1, MAX_HISTORY - 1)) * plotW;
+          const py = midY - pt.m1 * (plotH * 0.42);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+
+        // Seri 2: Akım (Yeşil)
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        state.history.forEach((pt, idx) => {
+          const px = padL + (idx / Math.max(1, MAX_HISTORY - 1)) * plotW;
+          const py = midY - pt.m2 * (plotH * 0.42);
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillText('+1.0', 8, padT + 26);
+        ctx.fillText('0', 22, midY + 4);
+        ctx.fillText('-1.0', 6, padT + plotH - 18);
+        ctx.fillText('Zaman (t) →', padL + plotW - 65, h - 7);
+      } else {
+        // RLC için Frekans Tepki Eğrisi (20 Hz .. 300 Hz)
+        const fMin = 20;
+        const fMax = 300;
+        const f0 = 1 / (2 * Math.PI * Math.sqrt(Math.max(0.0001, state.L * state.C)));
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+
+        const steps = 140;
+        for (let i = 0; i <= steps; i++) {
+          const freq = fMin + ((fMax - fMin) / steps) * i;
+          const om = 2 * Math.PI * freq;
+          const xl = om * state.L;
+          const xc = 1 / Math.max(0.0001, om * state.C);
+          const z = Math.sqrt(state.R * state.R + Math.pow(xl - xc, 2));
+          const gain = Math.min(1, (state.V / z) / Math.max(0.001, state.V / state.R));
+
+          const px = padL + ((freq - fMin) / (fMax - fMin)) * plotW;
+          const py = padT + plotH - gain * (plotH * 0.88);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // Rezonans frekansı f0 dikey çizgisi
+        if (f0 >= fMin && f0 <= fMax) {
+          const rx = padL + ((f0 - fMin) / (fMax - fMin)) * plotW;
+          ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(rx, padT);
+          ctx.lineTo(rx, padT + plotH);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#fde68a';
+          ctx.font = '11px Inter, sans-serif';
+          ctx.fillText(`f₀=${f0.toFixed(0)}Hz`, rx + 4, padT + 14);
+        }
+
+        // Seçili frekans noktası (Yeşil)
+        const curX = padL + ((state.f - fMin) / (fMax - fMin)) * plotW;
+        const curGain = state.radioTuningGain;
+        const curY = padT + plotH - curGain * (plotH * 0.88);
+
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(curX, curY, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '11px Inter, sans-serif';
+        ctx.fillText('100%', 6, padT + 22);
+        ctx.fillText('0%', 16, padT + plotH);
+        ctx.fillText('20 Hz', padL, h - 7);
+        ctx.fillText('300 Hz', padL + plotW - 42, h - 7);
+      }
+
+      ctx.restore();
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
+
+    // =========================================================================
+    // ANA DÖNGÜ
+    // =========================================================================
+    let lastTimestamp = null;
+    function loop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const elapsed = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      if (state.isPlaying) {
+        const subSteps = 3;
+        for (let s = 0; s < subSteps; s++) {
+          stepPhysics(elapsed / subSteps);
+        }
+      }
+
+      drawCircuitAndEverydayScene();
+      drawScopeCanvas();
+
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvases();
+      drawCircuitAndEverydayScene();
+      drawScopeCanvas();
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      resizeCanvases();
+      selectCircuit('RC');
+      requestAnimationFrame(loop);
+    });
+  </script>
+</body>
+</html>

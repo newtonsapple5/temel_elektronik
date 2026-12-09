@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temel Elektronik Laboratuvarı — Piezoelektrik Simülasyonu</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js (r128) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+    /* Özel kaydırma çubuğu ve slider stilleri */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #334155;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    .canvas-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    .canvas-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 selection:bg-sky-500/30">
+
+  <!-- Üst Başlık Çubuğu -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+          <!-- Kristal / Dalga İkonu -->
+          <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Temel Elektronik Dersi</span>
+            <span class="text-slate-600">•</span>
+            <span class="text-xs text-slate-400">Etkileşimli 3D Laboratuvar</span>
+          </div>
+          <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">Piezoelektrik Sistemler ve Günlük Hayat Uygulamaları</h1>
+        </div>
+      </div>
+
+      <!-- Ses Efekti Aç/Kapat -->
+      <div class="flex items-center gap-2 self-start sm:self-auto">
+        <button id="btn-audio" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-2 transition cursor-pointer">
+          <span id="audio-indicator" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="audio-label">Ses Efektleri: Açık</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Senaryo Seçici Sekmeler (Günlük Hayat Kullanımları) -->
+  <nav class="bg-slate-900/50 border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <p class="text-xs font-medium text-slate-400 mb-2">Günlük Hayat Kullanım Senaryosu Seçin:</p>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5" id="scenario-tabs">
+        <button data-scenario="lighter" class="scenario-btn active text-left p-3 rounded-xl border transition cursor-pointer bg-sky-500/15 border-sky-500/60 shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-sky-400">1. Doğrudan Etki</span>
+            <span class="text-base">🔥</span>
+          </div>
+          <div class="text-sm font-semibold text-white">Piezo Çakmak Ateşleyici</div>
+          <div class="text-xs text-slate-400 mt-0.5 line-clamp-1">Ani mekanik darbe → Yüksek gerilim</div>
+        </button>
+
+        <button data-scenario="floor" class="scenario-btn text-left p-3 rounded-xl border transition cursor-pointer bg-slate-900 border-slate-800 hover:border-slate-700">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">2. Enerji Hasadı</span>
+            <span class="text-base">👟</span>
+          </div>
+          <div class="text-sm font-semibold text-white">Akıllı Yürüme Zemini</div>
+          <div class="text-xs text-slate-400 mt-0.5 line-clamp-1">Adım basıncı → Doğrultucu + LED</div>
+        </button>
+
+        <button data-scenario="sensor" class="scenario-btn text-left p-3 rounded-xl border transition cursor-pointer bg-slate-900 border-slate-800 hover:border-slate-700">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">3. Sensör & Empedans</span>
+            <span class="text-base">⚙️</span>
+          </div>
+          <div class="text-sm font-semibold text-white">Motor Titreşim Sensörü</div>
+          <div class="text-xs text-slate-400 mt-0.5 line-clamp-1">Sürekli AC sinyal & Yükleme etkisi</div>
+        </button>
+
+        <button data-scenario="buzzer" class="scenario-btn text-left p-3 rounded-xl border transition cursor-pointer bg-slate-900 border-slate-800 hover:border-slate-700">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-bold uppercase tracking-wider text-purple-400">4. Ters Etki</span>
+            <span class="text-base">🔊</span>
+          </div>
+          <div class="text-sm font-semibold text-white">Piezo Buzzer (Ses Üretici)</div>
+          <div class="text-xs text-slate-400 mt-0.5 line-clamp-1">AC gerilim → Mekanik titreşim</div>
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Ana İçerik Izgarası -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+    <!-- Sol Sütun: 3D Kristal Kafes ve Fiziksel Sistem Simülasyonu (7 Kolon) -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+      <!-- 3D Sahne Kartı -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden flex flex-col shadow-xl">
+        <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-900/80">
+          <div>
+            <h2 id="scene-title" class="text-sm font-bold text-white">3D Kristal Kafes ve Piezo Çakmak Mekanizması</h2>
+            <p class="text-xs text-slate-400">Kamerayı döndürmek için sahneyi sürükleyin • Yük merkezlerini gözlemleyin</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <span class="flex items-center gap-1.5 text-rose-400 font-medium">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> (+) İyon Merkezi
+            </span>
+            <span class="flex items-center gap-1.5 text-sky-400 font-medium">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span> (−) İyon Merkezi
+            </span>
+          </div>
+        </div>
+
+        <!-- Three.js Canvas Alanı -->
+        <div id="three-wrapper" class="canvas-container h-[320px] sm:h-[380px] bg-gradient-to-b from-slate-900 to-slate-950 cursor-grab active:cursor-grabbing relative">
+          <!-- Anlık Fiziksel Durum Rozetleri -->
+          <div class="absolute top-3 left-3 pointer-events-none flex flex-col gap-1.5">
+            <div class="px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-800 backdrop-blur text-xs font-mono">
+              <span class="text-slate-400">Durum: </span>
+              <span id="badge-state" class="font-semibold text-emerald-400">Denge (Net Yük = 0)</span>
+            </div>
+            <div class="px-2.5 py-1 rounded-lg bg-slate-950/80 border border-slate-800 backdrop-blur text-xs font-mono">
+              <span class="text-slate-400">Dipol Kayması: </span>
+              <span id="badge-dipole" class="font-semibold text-amber-400">0.00 nm</span>
+            </div>
+          </div>
+
+          <!-- Kıvılcım / LED / Ses Uyarısı -->
+          <div id="event-banner" class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-300 text-xs font-semibold backdrop-blur pointer-events-none shadow-lg">
+            ⚡ Yüksek Gerilim Kıvılcımı Oluştu!
+          </div>
+        </div>
+
+        <!-- Etkileşim Kontrolleri Paneli -->
+        <div class="p-4 bg-slate-900 border-t border-slate-800 flex flex-col gap-4">
+          <!-- Dinamik Kontrol Alanı (Senaryoya Göre Güncellenir) -->
+          <div id="controls-area" class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+            <!-- JS ile doldurulacak -->
+          </div>
+
+          <!-- Ortak Devre Parametresi: Yük Direnci (RL) (Ters etki hariç aktif) -->
+          <div id="rl-control-box" class="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex-1">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <label for="slider-rl" class="font-semibold text-slate-300">
+                  Dış Devre Yük Direnci (<span class="font-mono text-sky-400">R<sub>L</sub></span>) — Empedans Uyumu Testi
+                </label>
+                <span id="val-rl" class="font-mono font-bold text-sky-400">1.0 MΩ</span>
+              </div>
+              <input id="slider-rl" type="range" min="1" max="100" value="80" class="w-full" />
+              <p class="text-[11px] text-slate-400 mt-1">
+                İpucu: <span class="font-mono">R<sub>L</sub></span> değerini düşürürseniz kapasitör üzerindeki yük hızla boşalır (<span class="font-mono">τ = R<sub>eş</sub>·C<sub>p</sub></span> küçülür) ve sinyal genliği düşer.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Temel Elektronik Ders Notu Açıklama Kartı -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex items-center gap-2 mb-2.5">
+          <span class="px-2 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/30 text-amber-400 text-xs font-bold uppercase tracking-wider">
+            Ders Notu Özeti
+          </span>
+          <h3 id="edu-title" class="text-sm sm:text-base font-bold text-white">Çalışma Prensibi: Ani Darbe ve Yüksek Gerilim</h3>
+        </div>
+        <div id="edu-body" class="text-xs sm:text-sm text-slate-300 leading-relaxed space-y-2">
+          <!-- Senaryoya göre pedagojik açıklama JS ile güncellenir -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Sağ Sütun: Canlı Osiloskop ve Eşdeğer Devre Şeması (5 Kolon) -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- Canlı Osiloskop Kartı -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white">Canlı Osiloskop Ekranı</h2>
+            <p class="text-xs text-slate-400">Mekanik Kuvvet F(t) ve Elektriksel Gerilim V(t)</p>
+          </div>
+          <button id="btn-clear-scope" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700 transition cursor-pointer">
+            Temizle
+          </button>
+        </div>
+
+        <!-- Osiloskop Göstergeleri -->
+        <div class="grid grid-cols-3 divide-x divide-slate-800 bg-slate-950/60 border-b border-slate-800 text-center py-2">
+          <div class="px-2">
+            <div class="text-[11px] text-slate-400">Uygulanan Kuvvet</div>
+            <div id="readout-force" class="text-sm font-mono font-bold text-amber-400">0.0 N</div>
+          </div>
+          <div class="px-2">
+            <div class="text-[11px] text-slate-400">Anlık Gerilim</div>
+            <div id="readout-voltage" class="text-sm font-mono font-bold text-sky-400">0.00 V</div>
+          </div>
+          <div class="px-2">
+            <div class="text-[11px] text-slate-400">Zaman Sabiti (τ)</div>
+            <div id="readout-tau" class="text-sm font-mono font-bold text-emerald-400">1.00 s</div>
+          </div>
+        </div>
+
+        <!-- Osiloskop Canvas -->
+        <div id="scope-wrapper" class="canvas-container h-[220px] bg-slate-950">
+          <canvas id="scope-canvas"></canvas>
+        </div>
+
+        <!-- Osiloskop Lejantı -->
+        <div class="px-4 py-2 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+          <div class="flex items-center gap-4">
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-0.5 bg-amber-400 inline-block"></span> Kuvvet F(t)
+            </span>
+            <span class="flex items-center gap-1.5">
+              <span class="w-3 h-0.5 bg-sky-400 inline-block"></span> Gerilim V(t)
+            </span>
+          </div>
+          <span class="font-mono text-[11px]">50 ms/div</span>
+        </div>
+      </div>
+
+      <!-- Temel Elektronik Eşdeğer Devre Şeması Kartı -->
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-xl flex-1 flex flex-col">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white">Temel Elektronik Eşdeğer Devresi</h2>
+            <p id="circuit-subtitle" class="text-xs text-slate-400">Kapasitif sensör modeli ve yük direnci bağlantısı</p>
+          </div>
+          <span id="circuit-badge" class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-400 font-mono text-xs font-semibold">
+            C<sub>p</sub> = 1 nF
+          </span>
+        </div>
+
+        <!-- Dinamik SVG Devre Şeması -->
+        <div class="p-3 bg-slate-950 flex-1 flex items-center justify-center min-h-[210px]">
+          <svg id="circuit-svg" viewBox="0 0 420 210" class="w-full h-full max-h-[230px]" role="img" aria-label="Piezoelektrik eşdeğer devre şeması">
+            <!-- JS tarafından senaryoya uygun güncellenir -->
+          </svg>
+        </div>
+
+        <!-- Formül Özeti -->
+        <div class="px-4 py-2.5 bg-slate-900 border-t border-slate-800 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2 font-mono">
+          <span>Q = d · F</span>
+          <span class="text-slate-600">|</span>
+          <span>V = Q / C<sub>p</sub></span>
+          <span class="text-slate-600">|</span>
+          <span>τ = R<sub>eş</sub> · C<sub>p</sub></span>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <script>
+    /**
+     * TEMEL ELEKTRONİK DERSİ — PİEZOELEKTRİK SİSTEMLER SİMÜLASYONU
+     * İçerik:
+     * 1. Web Audio API ile sentetik ses efektleri (kıvılcım, adım, buzzer tonu)
+     * 2. RC Diferansiyel Eşdeğer Devre Fizik Motoru (Doğrudan ve Ters Etki)
+     * 3. Three.js 3D Kristal Kafes, Dipol Ayrışması ve Günlük Hayat Sahneleri
+     * 4. Gerçek Zamanlı Çift Kanallı Osiloskop Çizimi
+     * 5. Dinamik Temel Elektronik Devre Şeması (SVG)
+     */
+
+    // --- DURUM (STATE) YÖNETİMİ ---
+    const state = {
+      scenario: 'lighter', // 'lighter' | 'floor' | 'sensor' | 'buzzer'
+      audioEnabled: true,
+      // Elektriksel ve mekanik değişkenler
+      force: 0,           // Uygulanan mekanik kuvvet (Newton cinsinden normalize 0..100)
+      prevForce: 0,
+      targetForce: 0,
+      isHoldingForce: false,
+      voltage: 0,         // Piezo uçlarındaki gerilim (Volt)
+      capRectifiedV: 0,   // Enerji hasadı kondansatör gerilimi (Volt)
+      sparkTimer: 0,      // Kıvılcım görünürlük sayacı
+      // Devre parametreleri
+      Cp: 1e-9,           // İç kapasitans: 1 nF
+      Rp: 100e6,          // İç yalıtım direnci: 100 MΩ
+      RL: 1e6,            // Dış yük direnci: 1 MΩ (slider ile değişir)
+      // Senaryo özel parametreler
+      vibFreq: 4,         // Titreşim frekansı (Hz)
+      vibAmp: 55,         // Titreşim genliği (%)
+      buzzerFreq: 220,    // Buzzer AC frekansı (Hz - görsel olarak yavaşlatılmış faz ile)
+      buzzerAmp: 70,      // Buzzer AC genliği (%)
+      simTime: 0,
+      // Osiloskop veri tamponu
+      scopeHistory: [],
+      maxScopePoints: 320,
+    };
+
+    // --- SES SENTEZLEYİCİ (WEB AUDIO API - HARİCİ URL YOK) ---
+    let audioCtx = null;
+    let buzzerOsc = null;
+    let buzzerGain = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playSparkSound() {
+      if (!state.audioEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        // Kısa yüksek frekanslı çıtırtı (beyaz gürültü darbesi)
+        const bufferSize = audioCtx.sampleRate * 0.06;
+        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+        }
+        const noise = audioCtx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(2800, now);
+
+        const gain = audioCtx.createGain();
+        gain.gain.setValueAtTime(0.35, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(audioCtx.destination);
+        noise.start(now);
+      } catch (e) {}
+    }
+
+    function playStepSound() {
+      if (!state.audioEnabled) return;
+      initAudio();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(110, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
+        gain.gain.setValueAtTime(0.25, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      } catch (e) {}
+    }
+
+    function updateBuzzerAudio(active, freq, amp) {
+      if (!state.audioEnabled || !active || amp < 5) {
+        if (buzzerGain && audioCtx) {
+          buzzerGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+        }
+        return;
+      }
+      initAudio();
+      if (!audioCtx) return;
+      try {
+        if (!buzzerOsc) {
+          buzzerOsc = audioCtx.createOscillator();
+          buzzerGain = audioCtx.createGain();
+          buzzerOsc.type = 'triangle';
+          buzzerGain.gain.value = 0;
+          buzzerOsc.connect(buzzerGain);
+          buzzerGain.connect(audioCtx.destination);
+          buzzerOsc.start();
+        }
+        buzzerOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.03);
+        const targetVol = (amp / 100) * 0.08;
+        buzzerGain.gain.setTargetAtTime(targetVol, audioCtx.currentTime, 0.03);
+      } catch (e) {}
+    }
+
+    // --- SENARYO VERİLERİ VE PEDAGOJİK İÇERİK ---
+    const SCENARIOS = {
+      lighter: {
+        sceneTitle: '3D Kristal Kafes ve Piezo Çakmak Ateşleyici',
+        circuitSubtitle: 'Ani darbe (dF/dt) ile yüksek gerilim darbesi oluşumu',
+        eduTitle: '1. Piezo Çakmak: Ani Mekanik Darbe ve Yüksek Gerilim Üretimi',
+        eduHtml: `
+          <p><strong>Temel Elektronik Prensibi:</strong> Piezoelektrik eleman elektriksel olarak iki iletken plaka arasındaki yalıtkan bir kapasitör (<span class="font-mono text-sky-400">C<sub>p</sub></span>) gibi davranır. Üretilen yük <span class="font-mono text-amber-400">Q = d · F</span> ile orantılıdır. Çakmak düğmesine basıldığında yaylı bir çekiç PZT kristaline çok kısa sürede (milisaniyeler içinde) şiddetli bir darbe vurur.</p>
+          <p><strong>Neden Kıvılcım Çıkar?</strong> Kapasitör gerilimi <span class="font-mono text-sky-400">V = Q / C<sub>p</sub></span> bağıntısına göre iç kapasitans (<span class="font-mono">C<sub>p</sub></span>) çok küçük olduğu için birkaç bin volta (3 kV – 8 kV) ulaşır. Bu yüksek potansiyel farkı elektrotlar arasındaki havanın yalıtkanlığını delerek kıvılcım (ark) oluşturur. <em>Not: Düğmeye basılı tutsanız bile kuvvet değişimi (<span class="font-mono">dF/dt</span>) durduğu anda gerilim hızla sıfıra düşer!</em></p>
+        `,
+        controlsHtml: `
+          <div class="flex flex-col gap-2">
+            <button id="btn-strike" type="button" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-bold text-sm shadow-lg shadow-amber-500/25 active:scale-[0.98] transition cursor-pointer flex items-center justify-center gap-2">
+              <span>⚡</span> Çakmak Tetikle (Ani Darbe Vur)
+            </button>
+          </div>
+          <div class="flex flex-col gap-2">
+            <button id="btn-hold" type="button" class="w-full py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-semibold text-sm active:scale-[0.98] transition cursor-pointer flex items-center justify-center gap-2">
+              <span>👇</span> Sabit Basılı Tut (Statik Basınç Testi)
+            </button>
+          </div>
+        `,
+      },
+      floor: {
+        sceneTitle: '3D Akıllı Yürüme Zemini (Enerji Hasadı Sistemi)',
+        circuitSubtitle: 'Tam dalga köprü diyot doğrultucu + Depolama kondansatörü + LED',
+        eduTitle: '2. Akıllı Zemin: Mekanik Enerji Hasadı ve Doğrultma Devresi',
+        eduHtml: `
+          <p><strong>Temel Elektronik Prensibi:</strong> Yaya karoya bastığında kristal sıkışır ve <span class="font-mono text-rose-400">+V</span> gerilimi üretir; ayağını kaldırdığında kristal eski haline dönerken ters yönde <span class="font-mono text-sky-400">−V</span> gerilimi üretir. Yani yürüme hareketi alternatif (AC) bir sinyal oluşturur.</p>
+          <p><strong>Devrede Nasıl Kullanılır?</strong> LED gibi DC elemanları beslemek için piezoelektrik elemanın çıkışına 4 diyottan oluşan bir <strong>Tam Dalga Köprü Doğrultucu</strong> ve bir <strong>filtre/depolama kondansatörü (<span class="font-mono">C<sub>dep</sub></span>)</strong> bağlanır. Her adımda üretilen enerji kondansatörde birikerek LED'i yakar.</p>
+        `,
+        controlsHtml: `
+          <div class="flex flex-col gap-2">
+            <button id="btn-step" type="button" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/25 active:scale-[0.98] transition cursor-pointer flex items-center justify-center gap-2">
+              <span>👟</span> Karoya Adım At (Bas & Çek)
+            </button>
+          </div>
+          <div class="flex items-center justify-between bg-slate-800/70 p-3 rounded-xl border border-slate-700">
+            <div>
+              <div class="text-xs font-semibold text-white">Otomatik Yaya Trafiği</div>
+              <div class="text-[11px] text-slate-400">Sürekli adım atma simülasyonu</div>
+            </div>
+            <button id="btn-auto-walk" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-200 border border-slate-600 cursor-pointer transition">
+              Kapalı
+            </button>
+          </div>
+        `,
+      },
+      sensor: {
+        sceneTitle: '3D Endüstriyel Titreşim Sensörü (İvmeölçer)',
+        circuitSubtitle: 'Sürekli sinüzoidal titreşim ve yüksek empedans yükleme analizi',
+        eduTitle: '3. Endüstriyel Titreşim Sensörü ve Empedans Uyumu (Yükleme Etkisi)',
+        eduHtml: `
+          <p><strong>Temel Elektronik Prensibi:</strong> Dönen makinelerin rulman veya gövde titreşimleri piezoelektrik sensör üzerinde sürekli bir AC kuvvet <span class="font-mono text-amber-400">F(t) = F<sub>0</sub>·sin(ωt)</span> oluşturur. Sensör bu mekanik titreşimi doğrudan osiloskopta izlenebilen bir AC gerilim sinyaline dönüştürür.</p>
+          <p><strong>Kritik Elektronik Kuralı (Yüksek Giriş Empedansı):</strong> Piezoelektrik sensörün iç kapasitansı çok küçüktür (<span class="font-mono">≈ 1 nF</span>). Sensörü doğrudan düşük dirençli (<span class="font-mono">R<sub>L</sub></span> küçük) bir devreye bağlarsanız RC zaman sabiti (<span class="font-mono">τ = R<sub>L</sub>·C<sub>p</sub></span>) küçülür ve sinyal zayıflar (yüksek geçiren filtre kesim frekansı <span class="font-mono">f<sub>c</sub> = 1/(2πR<sub>L</sub>C<sub>p</sub>)</span> yükselir). Bu nedenle BJT veya Op-Amp tampon (buffer) katı kullanılır.</p>
+        `,
+        controlsHtml: `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="slider-vib-freq" class="font-semibold text-slate-300">Motor Titreşim Frekansı</label>
+              <span id="val-vib-freq" class="font-mono font-bold text-amber-400">4.0 Hz</span>
+            </div>
+            <input id="slider-vib-freq" type="range" min="1" max="12" step="0.5" value="4" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="slider-vib-amp" class="font-semibold text-slate-300">Titreşim Şiddeti (Genlik)</label>
+              <span id="val-vib-amp" class="font-mono font-bold text-sky-400">%55</span>
+            </div>
+            <input id="slider-vib-amp" type="range" min="0" max="100" value="55" class="w-full" />
+          </div>
+        `,
+      },
+      buzzer: {
+        sceneTitle: '3D Piezo Buzzer / Ultrasonik Verici (Ters Piezoelektrik Etki)',
+        circuitSubtitle: 'Harici AC gerilim kaynağı ile kristal kafesin mekanik uyarımı',
+        eduTitle: '4. Ters Piezoelektrik Etki: Elektrik Enerjisinden Ses ve Hareket Üretimi',
+        eduHtml: `
+          <p><strong>Temel Elektronik Prensibi:</strong> Piezoelektrik etki tamamen tersinirdir. Kristal plakalarına dışarıdan bir AC gerilim uygulandığında, elektrik alanı kristal içindeki iyonları iter veya çeker. Pozitif alternansta kristal kalınlaşırken, negatif alternansta incelir.</p>
+          <p><strong>Günlük Hayattaki Yeri:</strong> Kristal diske yapıştırılmış ince metal diyafram, uygulanan frekansta havayı titreştirerek ses dalgaları üretir. Sesli ikaz veren <strong>buzzerlar</strong>, mesafe ölçen <strong>ultrasonik sensörler (40 kHz)</strong> ve <strong>tıbbi ultrason cihazları</strong> bu ters etki prensibiyle çalışır.</p>
+        `,
+        controlsHtml: `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="slider-buz-freq" class="font-semibold text-slate-300">Uygulanan AC Frekansı</label>
+              <span id="val-buz-freq" class="font-mono font-bold text-purple-400">220 Hz</span>
+            </div>
+            <input id="slider-buz-freq" type="range" min="110" max="880" step="10" value="220" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <label for="slider-buz-amp" class="font-semibold text-slate-300">Sürücü Gerilim Genliği (V<sub>pp</sub>)</label>
+              <span id="val-buz-amp" class="font-mono font-bold text-sky-400">7.0 V</span>
+            </div>
+            <input id="slider-buz-amp" type="range" min="0" max="100" value="70" class="w-full" />
+          </div>
+        `,
+      },
+    };
+
+    // --- THREE.JS 3D SAHNE KURULUMU ---
+    let scene, camera, renderer;
+    let crystalMesh, topElectrode, bottomElectrode;
+    let dipoleGroup;
+    let dipolePairs = [];
+    // Senaryo özel 3D objeler
+    let hammerGroup, sparkMesh, sparkLight;
+    let shoeGroup, ledBulbMesh, ledPointLight;
+    let motorGroup;
+    let soundRings = [];
+
+    // Kamera yörünge değişkenleri
+    let camTheta = 0.55;
+    let camPhi = 1.12;
+    let camRadius = 7.2;
+    let isDragging = false;
+    let prevMouse = { x: 0, y: 0 };
+
+    function initThree() {
+      const container = document.getElementById('three-wrapper');
+      const width = container.clientWidth || 600;
+      const height = container.clientHeight || 360;
+
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+      updateCameraPosition();
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(width, height);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      // Işıklandırma
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+      scene.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+      dirLight.position.set(5, 8, 6);
+      scene.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+      rimLight.position.set(-6, 3, -5);
+      scene.add(rimLight);
+
+      // Laboratuvar Taban Izgarası (Grid)
+      const gridHelper = new THREE.GridHelper(10, 20, 0x334155, 0x1e293b);
+      gridHelper.position.y = -1.6;
+      scene.add(gridHelper);
+
+      // --- ANA PİEZOELEKTRİK KRİSTAL DİSK VE ELEKTROTLAR ---
+      const diskRadius = 1.65;
+      const crystalHeight = 1.1;
+      const plateHeight = 0.14;
+
+      // Yarı saydam kristal silindir
+      const crystalGeo = new THREE.CylinderGeometry(diskRadius, diskRadius, crystalHeight, 48);
+      const crystalMat = new THREE.MeshPhysicalMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.26,
+        roughness: 0.15,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
+      crystalMesh = new THREE.Mesh(crystalGeo, crystalMat);
+      scene.add(crystalMesh);
+
+      // Kristal dış tel kafes halkaları (estetik sınır vurgusu)
+      const wireGeo = new THREE.EdgesGeometry(crystalGeo);
+      const wireMat = new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.35 });
+      const wireSegments = new THREE.LineSegments(wireGeo, wireMat);
+      crystalMesh.add(wireSegments);
+
+      // Üst ve Alt Metal Elektrot Plakaları
+      const plateGeo = new THREE.CylinderGeometry(diskRadius + 0.06, diskRadius + 0.06, plateHeight, 48);
+      const topMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.25 });
+      const botMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.25 });
+
+      topElectrode = new THREE.Mesh(plateGeo, topMat);
+      topElectrode.position.y = crystalHeight / 2 + plateHeight / 2;
+      scene.add(topElectrode);
+
+      bottomElectrode = new THREE.Mesh(plateGeo, botMat);
+      bottomElectrode.position.y = -(crystalHeight / 2 + plateHeight / 2);
+      scene.add(bottomElectrode);
+
+      // --- KRİSTAL İÇİ (+) VE (−) İYON DİPOL ÇİFTLERİ ---
+      dipoleGroup = new THREE.Group();
+      scene.add(dipoleGroup);
+
+      const posIonGeo = new THREE.SphereGeometry(0.11, 20, 20);
+      const negIonGeo = new THREE.SphereGeometry(0.11, 20, 20);
+      const posIonMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0x9f1239, emissiveIntensity: 0.4 });
+      const negIonMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0369a1, emissiveIntensity: 0.4 });
+
+      // 3x3 ızgara düzeninde 9 kristal birim hücre dipolü oluştur
+      const offsets = [-0.75, 0, 0.75];
+      offsets.forEach((x) => {
+        offsets.forEach((z) => {
+          if (Math.hypot(x, z) <= 1.15) {
+            const posMesh = new THREE.Mesh(posIonGeo, posIonMat);
+            const negMesh = new THREE.Mesh(negIonGeo, negIonMat);
+            posMesh.position.set(x, 0, z);
+            negMesh.position.set(x + 0.07, 0, z + 0.04);
+
+            // İki yük merkezi arası dipol bağı çizgisi
+            const lineGeo = new THREE.BufferGeometry().setFromPoints([
+              new THREE.Vector3(x, 0, z),
+              new THREE.Vector3(x + 0.07, 0, z + 0.04),
+            ]);
+            const lineMat = new THREE.LineBasicMaterial({ color: 0xfbbf24 });
+            const line = new THREE.Line(lineGeo, lineMat);
+
+            dipoleGroup.add(posMesh);
+            dipoleGroup.add(negMesh);
+            dipoleGroup.add(line);
+            dipolePairs.push({ x, z, posMesh, negMesh, line });
+          }
+        });
+      });
+
+      // --- SENARYO 1: ÇAKMAK ÇEKİCİ VE KIVILCIM ARALIĞI ---
+      hammerGroup = new THREE.Group();
+      const hammerHead = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.55, 0.55, 0.45, 24),
+        new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.3 })
+      );
+      const hammerShaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, 1.3, 16),
+        new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.8, roughness: 0.2 })
+      );
+      hammerShaft.position.y = 0.85;
+      hammerGroup.add(hammerHead, hammerShaft);
+      hammerGroup.position.set(0, 1.45, 0);
+      scene.add(hammerGroup);
+
+      // Kıvılcım elektrot uçları ve parlayan ark küresi
+      const sparkMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+      sparkMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 1), sparkMat);
+      sparkMesh.position.set(2.35, 0, 0);
+      sparkMesh.visible = false;
+      scene.add(sparkMesh);
+
+      sparkLight = new THREE.PointLight(0xfde047, 0, 6);
+      sparkLight.position.set(2.35, 0, 0);
+      scene.add(sparkLight);
+
+      // Kıvılcım bağlantı telleri
+      const wirePointsTop = [new THREE.Vector3(1.65, 0.62, 0), new THREE.Vector3(2.35, 0.62, 0), new THREE.Vector3(2.35, 0.16, 0)];
+      const wirePointsBot = [new THREE.Vector3(1.65, -0.62, 0), new THREE.Vector3(2.35, -0.62, 0), new THREE.Vector3(2.35, -0.16, 0)];
+      const sparkWires = new THREE.Group();
+      sparkWires.add(
+        new THREE.Line(new THREE.BufferGeometry().setFromPoints(wirePointsTop), new THREE.LineBasicMaterial({ color: 0xf59e0b })),
+        new THREE.Line(new THREE.BufferGeometry().setFromPoints(wirePointsBot), new THREE.LineBasicMaterial({ color: 0x38bdf8 }))
+      );
+      hammerGroup.add(sparkWires);
+
+      // --- SENARYO 2: AKILLI ZEMİN PİSTONU VE 3D LED ---
+      shoeGroup = new THREE.Group();
+      const footPad = new THREE.Mesh(
+        new THREE.BoxGeometry(1.8, 0.25, 1.1),
+        new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.5 })
+      );
+      shoeGroup.add(footPad);
+      shoeGroup.position.set(0, 1.35, 0);
+      shoeGroup.visible = false;
+      scene.add(shoeGroup);
+
+      const ledMat = new THREE.MeshStandardMaterial({
+        color: 0x10b981,
+        emissive: 0x10b981,
+        emissiveIntensity: 0,
+        roughness: 0.2,
+      });
+      ledBulbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 24), ledMat);
+      ledBulbMesh.position.set(2.45, 0.15, 0);
+      ledBulbMesh.visible = false;
+      scene.add(ledBulbMesh);
+
+      ledPointLight = new THREE.PointLight(0x34d399, 0, 5);
+      ledPointLight.position.set(2.45, 0.3, 0);
+      scene.add(ledPointLight);
+
+      // --- SENARYO 3: MOTOR TİTREŞİM KÜTLESİ ---
+      motorGroup = new THREE.Group();
+      const motorBody = new THREE.Mesh(
+        new THREE.BoxGeometry(1.5, 0.7, 1.5),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 })
+      );
+      motorBody.position.y = 1.05;
+      motorGroup.add(motorBody);
+      motorGroup.visible = false;
+      scene.add(motorGroup);
+
+      // --- SENARYO 4: BUZZER SES DALGA HALKALARI ---
+      for (let i = 0; i < 4; i++) {
+        const ringGeo = new THREE.RingGeometry(0.4, 0.46, 48);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: 0xc084fc,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0,
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.y = 0.8 + i * 0.45;
+        scene.add(ring);
+        soundRings.push({ mesh: ring, phase: i * 0.25 });
+      }
+
+      // Kamera Fare / Dokunmatik Kontrolleri
+      const domEl = renderer.domElement;
+      domEl.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        prevMouse = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevMouse.x;
+        const dy = e.clientY - prevMouse.y;
+        prevMouse = { x: e.clientX, y: e.clientY };
+        camTheta -= dx * 0.008;
+        camPhi = Math.max(0.35, Math.min(2.2, camPhi - dy * 0.008));
+        updateCameraPosition();
+      });
+
+      domEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }, { passive: true });
+      window.addEventListener('touchend', () => { isDragging = false; });
+      window.addEventListener('touchmove', (e) => {
+        if (!isDragging || e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - prevMouse.x;
+        const dy = e.touches[0].clientY - prevMouse.y;
+        prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        camTheta -= dx * 0.008;
+        camPhi = Math.max(0.35, Math.min(2.2, camPhi - dy * 0.008));
+        updateCameraPosition();
+      }, { passive: true });
+    }
+
+    function updateCameraPosition() {
+      if (!camera) return;
+      camera.position.x = camRadius * Math.sin(camPhi) * Math.sin(camTheta);
+      camera.position.y = camRadius * Math.cos(camPhi);
+      camera.position.z = camRadius * Math.sin(camPhi) * Math.cos(camTheta);
+      camera.lookAt(0, 0.1, 0);
+    }
+
+    // --- FİZİK & DEVRE SİMÜLASYON ADIMI ---
+    let autoWalkActive = false;
+    let autoWalkTimer = 0;
+
+    function stepPhysics(dt) {
+      state.simTime += dt;
+      state.prevForce = state.force;
+
+      // 1. Senaryoya göre mekanik kuvvet veya elektriksel uyarım hesapla
+      if (state.scenario === 'lighter') {
+        if (!state.isHoldingForce) {
+          state.targetForce *= Math.pow(0.04, dt); // Darbe sonrası yay geri çekilir
+        }
+        state.force += (state.targetForce - state.force) * Math.min(1, dt * 28);
+      } else if (state.scenario === 'floor') {
+        if (autoWalkActive) {
+          autoWalkTimer += dt;
+          // Her 1.4 saniyede bir adım bas-çek döngüsü
+          const cycle = autoWalkTimer % 1.4;
+          if (cycle < 0.03 && state.targetForce < 10) {
+            playStepSound();
+          }
+          state.targetForce = cycle < 0.55 ? 85 : 0;
+        } else if (!state.isHoldingForce) {
+          state.targetForce *= Math.pow(0.08, dt);
+        }
+        state.force += (state.targetForce - state.force) * Math.min(1, dt * 16);
+      } else if (state.scenario === 'sensor') {
+        // Sürekli sinüzoidal titreşim
+        const omega = 2 * Math.PI * state.vibFreq;
+        state.force = state.vibAmp * Math.sin(omega * state.simTime);
+      } else if (state.scenario === 'buzzer') {
+        // Ters etki: Dışarıdan AC gerilim uygulanır, mekanik yer değiştirme gerilimi takip eder
+        const visualFreq = state.buzzerFreq / 70; // Gözle seçilebilir titreşim hızı
+        const vPeak = (state.buzzerAmp / 100) * 10; // Maks 10V
+        state.voltage = vPeak * Math.sin(2 * Math.PI * visualFreq * state.simTime);
+        state.force = state.voltage * 6.5; // Ters etki mekanik genleşmesi
+        updateBuzzerAudio(true, state.buzzerFreq, state.buzzerAmp);
+      }
+
+      if (state.scenario !== 'buzzer') {
+        updateBuzzerAudio(false, 0, 0);
+        // Doğrudan Etki RC Diferansiyel Devre Çözümü:
+        // dV/dt = (k * dF/dt) - V / (Req * Cp)
+        const dF = state.force - state.prevForce;
+        const Req = (state.Rp * state.RL) / (state.Rp + state.RL);
+        const tau = Req * state.Cp; // Zaman sabiti (saniye)
+
+        // Hassasiyet katsayısı (senaryoya göre ölçeklenmiş)
+        const sensitivity = state.scenario === 'lighter' ? 0.14 : 0.085;
+        const dV_source = sensitivity * dF;
+        const decay = Math.exp(-dt / Math.max(0.002, tau));
+        state.voltage = (state.voltage + dV_source) * decay;
+
+        // Kıvılcım eşiği kontrolü (Çakmak senaryosu)
+        if (state.scenario === 'lighter' && Math.abs(state.voltage) > 4.2 && state.sparkTimer <= 0) {
+          state.sparkTimer = 0.22;
+          playSparkSound();
+        }
+
+        // Enerji hasadı kondansatör dolumu (Akıllı zemin senaryosu)
+        if (state.scenario === 'floor') {
+          const rectified = Math.max(0, Math.abs(state.voltage) - 0.6); // Diyot eşik düşümü
+          if (rectified > state.capRectifiedV) {
+            state.capRectifiedV += (rectified - state.capRectifiedV) * Math.min(1, dt * 15);
+          } else {
+            // LED üzerinden yavaş deşarj
+            state.capRectifiedV *= Math.pow(0.45, dt);
+          }
+        }
+      }
+
+      if (state.sparkTimer > 0) {
+        state.sparkTimer -= dt;
+      }
+
+      // Osiloskop geçmişine veri ekle
+      state.scopeHistory.push({
+        f: state.force,
+        v: state.voltage,
+      });
+      if (state.scopeHistory.length > state.maxScopePoints) {
+        state.scopeHistory.shift();
+      }
+    }
+
+    // --- 3D SAHNE GÖRSEL GÜNCELLEME ---
+    function updateThreeVisuals() {
+      if (!crystalMesh) return;
+
+      // Kuvvete bağlı kristal sıkışması/uzaması
+      const normF = Math.max(-100, Math.min(100, state.force)) / 100; // -1 .. +1
+      const scaleY = 1 - normF * 0.22;
+      const scaleXZ = 1 + normF * 0.08;
+      crystalMesh.scale.set(scaleXZ, scaleY, scaleXZ);
+
+      const currentCrystalH = 1.1 * scaleY;
+      topElectrode.position.y = currentCrystalH / 2 + 0.07;
+      bottomElectrode.position.y = -(currentCrystalH / 2 + 0.07);
+
+      // Elektrot plakalarının gerilime göre kutuplanma rengi (+ kırmızımsı/altın, - mavimsi)
+      const vNorm = Math.max(-1, Math.min(1, state.voltage / 5));
+      if (vNorm > 0.05) {
+        topElectrode.material.color.setRGB(0.58 + 0.42 * vNorm, 0.64 - 0.3 * vNorm, 0.72 - 0.4 * vNorm);
+        bottomElectrode.material.color.setRGB(0.58 - 0.35 * vNorm, 0.64 + 0.1 * vNorm, 0.72 + 0.28 * vNorm);
+      } else if (vNorm < -0.05) {
+        const av = Math.abs(vNorm);
+        topElectrode.material.color.setRGB(0.58 - 0.35 * av, 0.64 + 0.1 * av, 0.72 + 0.28 * av);
+        bottomElectrode.material.color.setRGB(0.58 + 0.42 * av, 0.64 - 0.3 * av, 0.72 - 0.4 * av);
+      } else {
+        topElectrode.material.color.setHex(0x94a3b8);
+        bottomElectrode.material.color.setHex(0x94a3b8);
+      }
+
+      // Kristal içi (+) ve (−) dipol merkezlerinin ayrışması
+      const separation = normF * 0.28;
+      dipolePairs.forEach((pair) => {
+        pair.posMesh.position.y = separation;
+        pair.negMesh.position.y = -separation;
+        const positions = pair.line.geometry.attributes.position.array;
+        positions[1] = separation;
+        positions[4] = -separation;
+        pair.line.geometry.attributes.position.needsUpdate = true;
+      });
+
+      // Senaryo özel 3D animasyonlar
+      hammerGroup.visible = state.scenario === 'lighter';
+      sparkMesh.visible = state.scenario === 'lighter' && state.sparkTimer > 0;
+      sparkLight.intensity = sparkMesh.visible ? 3.5 : 0;
+      if (hammerGroup.visible) {
+        hammerGroup.position.y = topElectrode.position.y + 0.3 + (1 - Math.max(0, normF)) * 0.45;
+        if (sparkMesh.visible) {
+          sparkMesh.rotation.y += 0.35;
+          sparkMesh.scale.setScalar(0.8 + Math.random() * 0.6);
+        }
+      }
+
+      shoeGroup.visible = state.scenario === 'floor';
+      ledBulbMesh.visible = state.scenario === 'floor';
+      if (shoeGroup.visible) {
+        shoeGroup.position.y = topElectrode.position.y + 0.22 + (1 - Math.max(0, normF)) * 0.55;
+        const ledBrightness = Math.min(1, state.capRectifiedV / 3.0);
+        ledBulbMesh.material.emissiveIntensity = ledBrightness * 2.2;
+        ledPointLight.intensity = ledBrightness * 2.5;
+      } else {
+        ledPointLight.intensity = 0;
+      }
+
+      motorGroup.visible = state.scenario === 'sensor';
+      if (motorGroup.visible) {
+        motorGroup.position.y = topElectrode.position.y + 0.38;
+      }
+
+      // Buzzer ses dalga halkaları
+      soundRings.forEach((r) => {
+        if (state.scenario === 'buzzer' && state.buzzerAmp > 5) {
+          r.phase = (r.phase + 0.018 * (state.buzzerAmp / 70)) % 1;
+          r.mesh.visible = true;
+          const s = 0.6 + r.phase * 2.4;
+          r.mesh.scale.set(s, s, 1);
+          r.mesh.position.y = 0.7 + r.phase * 1.6;
+          r.mesh.material.opacity = (1 - r.phase) * 0.65;
+        } else {
+          r.mesh.visible = false;
+        }
+      });
+
+      // Üst sol durum rozetlerini güncelle
+      const badgeState = document.getElementById('badge-state');
+      const badgeDipole = document.getElementById('badge-dipole');
+      const eventBanner = document.getElementById('event-banner');
+
+      if (Math.abs(normF) < 0.04) {
+        badgeState.textContent = 'Denge (Net Yük = 0)';
+        badgeState.className = 'font-semibold text-emerald-400';
+      } else if (normF > 0) {
+        badgeState.textContent = 'Sıkışma (+ Kutuplaşma)';
+        badgeState.className = 'font-semibold text-amber-400';
+      } else {
+        badgeState.textContent = 'Genleşme (− Kutuplaşma)';
+        badgeState.className = 'font-semibold text-sky-400';
+      }
+      badgeDipole.textContent = `${(Math.abs(separation) * 1.4).toFixed(2)} nm`;
+
+      if (state.scenario === 'lighter' && state.sparkTimer > 0) {
+        eventBanner.textContent = '⚡ Yüksek Gerilim Kıvılcımı (Ark) Oluştu!';
+        eventBanner.classList.remove('hidden');
+      } else if (state.scenario === 'floor' && state.capRectifiedV > 1.2) {
+        eventBanner.textContent = `💡 Kondansatör Şarj Oldu (${state.capRectifiedV.toFixed(1)} V) — LED Yanıyor!`;
+        eventBanner.classList.remove('hidden');
+      } else {
+        eventBanner.classList.add('hidden');
+      }
+    }
+
+    // --- OSİLOSKOP ÇİZİMİ ---
+    function drawOscilloscope() {
+      const canvas = document.getElementById('scope-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Arka plan ızgarası
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      const cols = 10;
+      const rows = 6;
+      for (let i = 1; i < cols; i++) {
+        const x = (w / cols) * i;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let j = 1; j < rows; j++) {
+        const y = (h / rows) * j;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      // Orta eksen (0 V / 0 N referans çizgisi)
+      const midY = h / 2;
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, midY);
+      ctx.lineTo(w, midY);
+      ctx.stroke();
+
+      if (state.scopeHistory.length < 2) return;
+
+      const stepX = w / (state.maxScopePoints - 1);
+
+      // 1. Kuvvet F(t) eğrisi (Turuncu / Amber)
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      state.scopeHistory.forEach((pt, idx) => {
+        const x = idx * stepX;
+        const y = midY - (pt.f / 100) * (h * 0.38);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // 2. Elektriksel Gerilim V(t) eğrisi (Parlak Mavi / Sky)
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      state.scopeHistory.forEach((pt, idx) => {
+        const x = idx * stepX;
+        const vClamped = Math.max(-10, Math.min(10, pt.v));
+        const y = midY - (vClamped / 10) * (h * 0.42);
+        if (idx === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Dijital okumaları güncelle
+      document.getElementById('readout-force').textContent = `${state.force.toFixed(1)} N`;
+      const vDisplay = state.scenario === 'lighter' ? `${(state.voltage * 750).toFixed(0)} V` : `${state.voltage.toFixed(2)} V`;
+      document.getElementById('readout-voltage').textContent = vDisplay;
+
+      const Req = (state.Rp * state.RL) / (state.Rp + state.RL);
+      const tau = Req * state.Cp;
+      document.getElementById('readout-tau').textContent = tau >= 0.01 ? `${(tau * 1000).toFixed(0)} ms` : `${(tau * 1000).toFixed(1)} ms`;
+    }
+
+    // --- DİNAMİK TEMEL ELEKTRONİK DEVRE ŞEMASI (SVG) ---
+    function renderCircuitDiagram() {
+      const svg = document.getElementById('circuit-svg');
+      const rlText = formatResistance(state.RL);
+
+      if (state.scenario === 'floor') {
+        // Enerji Hasadı: Piezo + Köprü Diyot + Kondansatör + LED
+        svg.innerHTML = `
+          <!-- Piezo Eşdeğer Kaynak -->
+          <rect x="16" y="24" width="128" height="162" rx="8" fill="#0f172a" stroke="#334155" stroke-dasharray="4 3"/>
+          <text x="80" y="42" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="600">PIEZO KARO</text>
+          <circle cx="52" cy="110" r="16" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+          <text x="52" y="114" text-anchor="middle" fill="#fbbf24" font-size="12" font-weight="700">~</text>
+          <text x="27" y="114" fill="#cbd5e1" font-size="10" font-family="monospace">Vp</text>
+          <line x1="52" y1="62" x2="52" y2="94" stroke="#cbd5e1" stroke-width="1.8"/>
+          <line x1="52" y1="126" x2="52" y2="162" stroke="#cbd5e1" stroke-width="1.8"/>
+          <!-- Cp -->
+          <line x1="52" y1="62" x2="92" y2="62" stroke="#cbd5e1" stroke-width="1.8"/>
+          <line x1="92" y1="50" x2="92" y2="74" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="100" y1="50" x2="100" y2="74" stroke="#38bdf8" stroke-width="2.5"/>
+          <text x="96" y="44" text-anchor="middle" fill="#38bdf8" font-size="10" font-family="monospace">Cp</text>
+          <line x1="100" y1="62" x2="180" y2="62" stroke="#cbd5e1" stroke-width="1.8"/>
+          <line x1="52" y1="162" x2="180" y2="162" stroke="#cbd5e1" stroke-width="1.8"/>
+
+          <!-- Köprü Doğrultucu Bloğu -->
+          <rect x="180" y="48" width="84" height="128" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.8"/>
+          <text x="222" y="98" text-anchor="middle" fill="#10b981" font-size="10.5" font-weight="700">KÖPRÜ</text>
+          <text x="222" y="114" text-anchor="middle" fill="#10b981" font-size="10.5" font-weight="700">DİYOT</text>
+          <text x="222" y="132" text-anchor="middle" fill="#94a3b8" font-size="9">(AC → DC)</text>
+
+          <!-- Depolama Kondansatörü ve LED -->
+          <line x1="264" y1="62" x2="375" y2="62" stroke="#10b981" stroke-width="2"/>
+          <line x1="264" y1="162" x2="375" y2="162" stroke="#64748b" stroke-width="2"/>
+
+          <line x1="312" y1="62" x2="312" y2="102" stroke="#10b981" stroke-width="1.8"/>
+          <line x1="300" y1="102" x2="324" y2="102" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="300" y1="110" x2="324" y2="110" stroke="#38bdf8" stroke-width="2.5"/>
+          <line x1="312" y1="110" x2="312" y2="162" stroke="#64748b" stroke-width="1.8"/>
+          <text x="285" y="110" fill="#38bdf8" font-size="10" font-family="monospace">Cdep</text>
+
+          <!-- LED Sembolü -->
+          <line x1="375" y1="62" x2="375" y2="96" stroke="#10b981" stroke-width="1.8"/>
+          <polygon points="363,96 387,96 375,118" fill="#10b981"/>
+          <line x1="363" y1="118" x2="387" y2="118" stroke="#10b981" stroke-width="2.2"/>
+          <line x1="375" y1="118" x2="375" y2="162" stroke="#64748b" stroke-width="1.8"/>
+          <text x="396" y="110" fill="#34d399" font-size="10" font-weight="700">LED</text>
+        `;
+      } else if (state.scenario === 'buzzer') {
+        // Ters Etki: AC Sürücü Kaynak -> Piezo Kristal
+        svg.innerHTML = `
+          <!-- AC Sürücü Kaynağı -->
+          <circle cx="95" cy="105" r="24" fill="#1e293b" stroke="#c084fc" stroke-width="2.2"/>
+          <text x="95" y="110" text-anchor="middle" fill="#c084fc" font-size="15" font-weight="700">~ V</text>
+          <text x="95" y="148" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600">AC Sürücü Devre</text>
+
+          <line x1="95" y1="55" x2="95" y2="81" stroke="#cbd5e1" stroke-width="2"/>
+          <line x1="95" y1="129" x2="95" y2="160" stroke="#cbd5e1" stroke-width="2"/>
+          <line x1="95" y1="55" x2="265" y2="55" stroke="#cbd5e1" stroke-width="2"/>
+          <line x1="95" y1="160" x2="265" y2="160" stroke="#cbd5e1" stroke-width="2"/>
+
+          <!-- Piezo Kristal Devre Sembolü -->
+          <line x1="265" y1="55" x2="265" y2="88" stroke="#cbd5e1" stroke-width="2"/>
+          <line x1="242" y1="88" x2="288" y2="88" stroke="#94a3b8" stroke-width="3"/>
+          <rect x="246" y="94" width="38" height="22" fill="#3b0764" stroke="#c084fc" stroke-width="2"/>
+          <line x1="242" y1="122" x2="288" y2="122" stroke="#94a3b8" stroke-width="3"/>
+          <line x1="265" y1="122" x2="265" y2="160" stroke="#cbd5e1" stroke-width="2"/>
+
+          <text x="342" y="98" text-anchor="middle" fill="#c084fc" font-size="11" font-weight="700">PİEZO KRİSTAL</text>
+          <text x="342" y="115" text-anchor="middle" fill="#94a3b8" font-size="10">Elektrik → Mekanik</text>
+          <text x="342" y="130" text-anchor="middle" fill="#94a3b8" font-size="10">(Ses / Ultrason)</text>
+        `;
+      } else {
+        // Doğrudan Etki Standart Eşdeğer Devre (Vp + Cp || Rp || RL -> Çıkış)
+        const loadLabel = state.scenario === 'lighter' ? 'Kıvılcım Aralığı' : `RL = ${rlText}`;
+        svg.innerHTML = `
+          <!-- Sensör Eşdeğer Model Kutusu -->
+          <rect x="18" y="22" width="215" height="162" rx="8" fill="#0f172a" stroke="#334155" stroke-dasharray="5 3"/>
+          <text x="125" y="40" text-anchor="middle" fill="#94a3b8" font-size="10" font-weight="600">PİEZOELEKTRİK EŞDEĞER MODELİ</text>
+
+          <!-- Üst ve Alt Hatlar -->
+          <line x1="58" y1="62" x2="112" y2="62" stroke="#cbd5e1" stroke-width="2"/>
+          <line x1="122" y1="62" x2="365" y2="62" stroke="#cbd5e1" stroke-width="2"/>
+          <line x1="58" y1="158" x2="365" y2="158" stroke="#cbd5e1" stroke-width="2"/>
+
+          <!-- Vp Kaynağı -->
+          <line x1="58" y1="62" x2="58" y2="90" stroke="#cbd5e1" stroke-width="2"/>
+          <circle cx="58" cy="110" r="18" fill="#1e293b" stroke="#fbbf24" stroke-width="2"/>
+          <text x="58" y="115" text-anchor="middle" fill="#fbbf24" font-size="13" font-weight="700">~</text>
+          <line x1="58" y1="128" x2="58" y2="158" stroke="#cbd5e1" stroke-width="2"/>
+          <text x="32" y="114" fill="#fbbf24" font-size="11" font-family="monospace" font-weight="700">Vp</text>
+
+          <!-- Cp İç Kapasitans -->
+          <line x1="112" y1="48" x2="112" y2="76" stroke="#38bdf8" stroke-width="2.6"/>
+          <line x1="122" y1="48" x2="122" y2="76" stroke="#38bdf8" stroke-width="2.6"/>
+          <text x="117" y="92" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-family="monospace" font-weight="700">Cp</text>
+
+          <!-- Rp İç Yalıtım Direnci -->
+          <line x1="185" y1="62" x2="185" y2="85" stroke="#cbd5e1" stroke-width="1.8"/>
+          <rect x="177" y="85" width="16" height="44" rx="2" fill="#1e293b" stroke="#94a3b8" stroke-width="1.8"/>
+          <line x1="185" y1="129" x2="185" y2="158" stroke="#cbd5e1" stroke-width="1.8"/>
+          <text x="212" y="111" fill="#94a3b8" font-size="10.5" font-family="monospace">Rp</text>
+
+          <!-- Dış Yük Direnci RL -->
+          <line x1="295" y1="62" x2="295" y2="85" stroke="#cbd5e1" stroke-width="1.8"/>
+          <rect x="287" y="85" width="16" height="44" rx="2" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/>
+          <line x1="295" y1="129" x2="295" y2="158" stroke="#cbd5e1" stroke-width="1.8"/>
+          <text x="312" y="111" fill="#38bdf8" font-size="10" font-family="monospace" font-weight="700">${loadLabel}</text>
+
+          <!-- Çıkış Uçları -->
+          <circle cx="365" cy="62" r="4" fill="#38bdf8"/>
+          <circle cx="365" cy="158" r="4" fill="#94a3b8"/>
+          <text x="392" y="114" text-anchor="middle" fill="#38bdf8" font-size="11" font-family="monospace" font-weight="700">Vçıkış</text>
+        `;
+      }
+    }
+
+    function formatResistance(ohms) {
+      if (ohms >= 1e6) return `${(ohms / 1e6).toFixed(1)} MΩ`;
+      if (ohms >= 1e3) return `${(ohms / 1e3).toFixed(0)} kΩ`;
+      return `${ohms.toFixed(0)} Ω`;
+    }
+
+    // --- SENARYO DEĞİŞTİRME VE KONTROL BAĞLANTILARI ---
+    function switchScenario(key) {
+      state.scenario = key;
+      state.force = 0;
+      state.targetForce = 0;
+      state.voltage = 0;
+      state.capRectifiedV = 0;
+      state.isHoldingForce = false;
+      autoWalkActive = false;
+      state.scopeHistory = [];
+
+      // Sekme aktif stillerini güncelle
+      document.querySelectorAll('.scenario-btn').forEach((btn) => {
+        const active = btn.dataset.scenario === key;
+        if (active) {
+          btn.className = 'scenario-btn active text-left p-3 rounded-xl border transition cursor-pointer bg-sky-500/15 border-sky-500/60 shadow-sm';
+        } else {
+          btn.className = 'scenario-btn text-left p-3 rounded-xl border transition cursor-pointer bg-slate-900 border-slate-800 hover:border-slate-700';
+        }
+      });
+
+      const data = SCENARIOS[key];
+      document.getElementById('scene-title').textContent = data.sceneTitle;
+      document.getElementById('circuit-subtitle').textContent = data.circuitSubtitle;
+      document.getElementById('edu-title').textContent = data.eduTitle;
+      document.getElementById('edu-body').innerHTML = data.eduHtml;
+      document.getElementById('controls-area').innerHTML = data.controlsHtml;
+
+      // RL kontrol kutusunu ters etki senaryosunda gizle
+      const rlBox = document.getElementById('rl-control-box');
+      rlBox.style.display = key === 'buzzer' ? 'none' : 'flex';
+
+      bindDynamicControls();
+      renderCircuitDiagram();
+    }
+
+    function bindDynamicControls() {
+      // Senaryo 1: Çakmak kontrolleri
+      const btnStrike = document.getElementById('btn-strike');
+      if (btnStrike) {
+        btnStrike.addEventListener('click', () => {
+          state.isHoldingForce = false;
+          state.targetForce = 98;
+        });
+      }
+
+      const btnHold = document.getElementById('btn-hold');
+      if (btnHold) {
+        const startHold = () => {
+          state.isHoldingForce = true;
+          state.targetForce = 85;
+          btnHold.classList.add('bg-amber-500/20', 'border-amber-400', 'text-amber-300');
+        };
+        const endHold = () => {
+          state.isHoldingForce = false;
+          state.targetForce = 0;
+          btnHold.classList.remove('bg-amber-500/20', 'border-amber-400', 'text-amber-300');
+        };
+        btnHold.addEventListener('mousedown', startHold);
+        btnHold.addEventListener('mouseup', endHold);
+        btnHold.addEventListener('mouseleave', endHold);
+        btnHold.addEventListener('touchstart', (e) => { e.preventDefault(); startHold(); });
+        btnHold.addEventListener('touchend', endHold);
+      }
+
+      // Senaryo 2: Akıllı Zemin kontrolleri
+      const btnStep = document.getElementById('btn-step');
+      if (btnStep) {
+        btnStep.addEventListener('click', () => {
+          playStepSound();
+          state.targetForce = 90;
+          setTimeout(() => {
+            if (!autoWalkActive) state.targetForce = 0;
+          }, 320);
+        });
+      }
+
+      const btnAutoWalk = document.getElementById('btn-auto-walk');
+      if (btnAutoWalk) {
+        btnAutoWalk.addEventListener('click', () => {
+          autoWalkActive = !autoWalkActive;
+          autoWalkTimer = 0;
+          btnAutoWalk.textContent = autoWalkActive ? 'Açık (Yürüyor)' : 'Kapalı';
+          btnAutoWalk.className = autoWalkActive
+            ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 cursor-pointer transition'
+            : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-200 border border-slate-600 cursor-pointer transition';
+        });
+      }
+
+      // Senaryo 3: Titreşim Sensörü kontrolleri
+      const sliderVibFreq = document.getElementById('slider-vib-freq');
+      if (sliderVibFreq) {
+        sliderVibFreq.addEventListener('input', (e) => {
+          state.vibFreq = parseFloat(e.target.value);
+          document.getElementById('val-vib-freq').textContent = `${state.vibFreq.toFixed(1)} Hz`;
+        });
+      }
+      const sliderVibAmp = document.getElementById('slider-vib-amp');
+      if (sliderVibAmp) {
+        sliderVibAmp.addEventListener('input', (e) => {
+          state.vibAmp = parseFloat(e.target.value);
+          document.getElementById('val-vib-amp').textContent = `%${state.vibAmp}`;
+        });
+      }
+
+      // Senaryo 4: Buzzer kontrolleri
+      const sliderBuzFreq = document.getElementById('slider-buz-freq');
+      if (sliderBuzFreq) {
+        sliderBuzFreq.addEventListener('input', (e) => {
+          state.buzzerFreq = parseFloat(e.target.value);
+          document.getElementById('val-buz-freq').textContent = `${state.buzzerFreq} Hz`;
+        });
+      }
+      const sliderBuzAmp = document.getElementById('slider-buz-amp');
+      if (sliderBuzAmp) {
+        sliderBuzAmp.addEventListener('input', (e) => {
+          state.buzzerAmp = parseFloat(e.target.value);
+          document.getElementById('val-buz-amp').textContent = `${(state.buzzerAmp / 10).toFixed(1)} V`;
+        });
+      }
+    }
+
+    // --- EKRAN BOYUTLANDIRMA (RESPONSIVE CANVAS) ---
+    function handleResize() {
+      const threeWrap = document.getElementById('three-wrapper');
+      if (threeWrap && renderer && camera) {
+        const w = threeWrap.clientWidth;
+        const h = threeWrap.clientHeight;
+        if (w > 0 && h > 0) {
+          camera.aspect = w / h;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+        }
+      }
+
+      const scopeWrap = document.getElementById('scope-wrapper');
+      const scopeCanvas = document.getElementById('scope-canvas');
+      if (scopeWrap && scopeCanvas) {
+        scopeCanvas.width = scopeWrap.clientWidth;
+        scopeCanvas.height = scopeWrap.clientHeight;
+      }
+    }
+
+    // --- ANA ANİMASYON DÖNGÜSÜ ---
+    let lastTimestamp = 0;
+    function animate(timestamp) {
+      requestAnimationFrame(animate);
+      const dt = lastTimestamp ? Math.min(0.05, (timestamp - lastTimestamp) / 1000) : 0.016;
+      lastTimestamp = timestamp;
+
+      stepPhysics(dt);
+      updateThreeVisuals();
+      drawOscilloscope();
+
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    // --- BAŞLATMA (WINDOW ONLOAD) ---
+    window.onload = function () {
+      initThree();
+      handleResize();
+      window.addEventListener('resize', handleResize);
+
+      // Senaryo sekme tıklamaları
+      document.querySelectorAll('.scenario-btn').forEach((btn) => {
+        btn.addEventListener('click', () => switchScenario(btn.dataset.scenario));
+      });
+
+      // Ortak RL Yük Direnci Slider'ı (Logaritmik ölçek: 10 kΩ .. 5 MΩ)
+      const sliderRl = document.getElementById('slider-rl');
+      sliderRl.addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value); // 1 .. 100
+        // 1 -> 10 kΩ (1e4), 100 -> 5 MΩ (5e6)
+        const minLog = Math.log10(1e4);
+        const maxLog = Math.log10(5e6);
+        const logVal = minLog + ((v - 1) / 99) * (maxLog - minLog);
+        state.RL = Math.pow(10, logVal);
+        document.getElementById('val-rl').textContent = formatResistance(state.RL);
+        renderCircuitDiagram();
+      });
+
+      // Osiloskop temizleme butonu
+      document.getElementById('btn-clear-scope').addEventListener('click', () => {
+        state.scopeHistory = [];
+      });
+
+      // Ses efektleri aç/kapat
+      document.getElementById('btn-audio').addEventListener('click', () => {
+        state.audioEnabled = !state.audioEnabled;
+        const ind = document.getElementById('audio-indicator');
+        const lbl = document.getElementById('audio-label');
+        if (state.audioEnabled) {
+          ind.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          lbl.textContent = 'Ses Efektleri: Açık';
+        } else {
+          ind.className = 'w-2 h-2 rounded-full bg-slate-500';
+          lbl.textContent = 'Ses Efektleri: Kapalı';
+          updateBuzzerAudio(false, 0, 0);
+        }
+      });
+
+      // Başlangıç senaryosunu yükle ve döngüyü başlat
+      switchScenario('lighter');
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>

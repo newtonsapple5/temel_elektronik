@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wheatstone Köprüsü - Kirchhoff Görsel Çözüm</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0f172a;
+      color: #f8fafc;
+    }
+
+    /* Kesir gösterimi için özel stiller */
+    .frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      margin: 0 0.2rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.92em;
+    }
+    .frac > span:first-child {
+      border-bottom: 1.5px solid currentColor;
+      padding: 0 0.3rem 0.1rem 0.3rem;
+      line-height: 1.15;
+    }
+    .frac > span:last-child {
+      padding: 0.1rem 0.3rem 0 0.3rem;
+      line-height: 1.15;
+    }
+
+    /* SVG akım animasyonları */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    .animate-flow {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.8s linear infinite;
+    }
+    .animate-flow-slow {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 1.4s linear infinite;
+    }
+    .animate-flow-fast {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.55s linear infinite;
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.95); opacity: 0.85; }
+      70% { transform: scale(1.45); opacity: 0; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+    .node-pulse {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: pulseRing 1.8s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-indigo-500 selection:text-white">
+
+  <!-- Üst Başlık Barı -->
+  <header class="border-b border-slate-800/80 bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Wheatstone Köprüsü — Görsel Devre Analizi</h1>
+          <p class="text-xs text-slate-400">Kirchhoff Akımlar (KCL) &amp; Gerilimler (KVL) Yasaları ile Adım Adım Çözüm</p>
+        </div>
+      </div>
+
+      <!-- Yöntem Seçici Sekmeler -->
+      <div class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/70">
+        <button id="tab-kcl" onclick="switchMethod('kcl')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow">
+          KCL (Düğüm Gerilimleri)
+        </button>
+        <button id="tab-kvl" onclick="switchMethod('kvl')" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white">
+          KVL (Çevre Akımları)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ana İçerik Izgarası -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- SOL KOLON: İnteraktif Devre Görselleştirmesi -->
+      <div class="lg:col-span-7 lg:sticky lg:top-20 space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span id="stage-badge" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                Adım 1 / 6
+              </span>
+              <h2 id="canvas-title" class="text-sm sm:text-base font-semibold text-slate-200">
+                Devre Topolojisi ve Eleman Değerleri
+              </h2>
+            </div>
+
+            <!-- Akım Animasyonu Kontrolü -->
+            <button id="toggle-flow-btn" onclick="toggleCurrentFlow()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 transition">
+              <span id="flow-dot" class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
+              <span id="flow-btn-text">Akım Akışını Göster</span>
+            </button>
+          </div>
+
+          <!-- SVG Devre Alanı -->
+          <div class="relative w-full bg-slate-950/90 rounded-xl border border-slate-800/90 overflow-hidden">
+            <!-- Arka plan mühendislik ızgarası -->
+            <svg id="circuit-svg" viewBox="0 0 640 440" class="w-full h-auto select-none block">
+              <defs>
+                <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                  <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e293b" stroke-width="0.7" />
+                </pattern>
+                <!-- Ok uçları -->
+                <marker id="arrow-blue" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8" />
+                </marker>
+                <marker id="arrow-emerald" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399" />
+                </marker>
+                <marker id="arrow-amber" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24" />
+                </marker>
+                <marker id="arrow-rose" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#fb7185" />
+                </marker>
+              </defs>
+
+              <!-- Izgara Arka Plan -->
+              <rect width="640" height="440" fill="url(#grid)" />
+
+              <!-- KVL Çevre Döngüleri Katmanı (Varsayılan Gizli) -->
+              <g id="layer-kvl-loops" class="hidden"></g>
+
+              <!-- Ana İletken Teller Katmanı -->
+              <g id="layer-wires"></g>
+
+              <!-- Animasyonlu Akım Katmanı -->
+              <g id="layer-flows"></g>
+
+              <!-- Dirençler ve Kaynak Katmanı -->
+              <g id="layer-components"></g>
+
+              <!-- KCL Yön Okları Katmanı -->
+              <g id="layer-kcl-arrows"></g>
+
+              <!-- Düğümler (A, B, C, D) Katmanı -->
+              <g id="layer-nodes"></g>
+
+              <!-- Ölçüm / Voltmetre Rozeti Katmanı -->
+              <g id="layer-meter"></g>
+            </svg>
+          </div>
+
+          <!-- Alt Bilgi Kartları (Anlık Düğüm Gerilimleri Özeti) -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4">
+            <div id="card-va" class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 transition-all">
+              <div class="text-[11px] font-medium text-slate-400">Tepe Düğümü (V<sub>A</sub>)</div>
+              <div class="text-sm sm:text-base font-bold font-mono text-rose-400 mt-0.5">20.00 V</div>
+              <div class="text-[10px] text-slate-500">Kaynak (+) Ucu</div>
+            </div>
+            <div id="card-vb" class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 transition-all">
+              <div class="text-[11px] font-medium text-slate-400">Sol Düğüm (V<sub>B</sub>)</div>
+              <div id="val-vb" class="text-sm sm:text-base font-bold font-mono text-sky-400 mt-0.5">? V</div>
+              <div id="sub-vb" class="text-[10px] text-slate-500">Bilinmeyen Düğüm</div>
+            </div>
+            <div id="card-vc" class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 transition-all">
+              <div class="text-[11px] font-medium text-slate-400">Sağ Düğüm (V<sub>C</sub>)</div>
+              <div id="val-vc" class="text-sm sm:text-base font-bold font-mono text-emerald-400 mt-0.5">? V</div>
+              <div id="sub-vc" class="text-[10px] text-slate-500">Bilinmeyen Düğüm</div>
+            </div>
+            <div id="card-vbc" class="p-3 rounded-xl bg-slate-800/60 border border-slate-700/60 transition-all">
+              <div class="text-[11px] font-medium text-slate-400">Köprü Gerilimi (V<sub>BC</sub>)</div>
+              <div id="val-vbc" class="text-sm sm:text-base font-bold font-mono text-amber-400 mt-0.5">? V</div>
+              <div id="sub-vbc" class="text-[10px] text-slate-500">V<sub>B</sub> - V<sub>C</sub> Farkı</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- İnteraktif Köprü Denge Simülatörü (İsteğe Bağlı Keşif) -->
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-xs sm:text-sm font-semibold text-slate-200 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                Köprü Dirençlerini Test Et (Canlı Hesaplayıcı)
+              </h3>
+              <p class="text-xs text-slate-400 mt-0.5">R<sub>1</sub> &middot; R<sub>4</sub> = R<sub>2</sub> &middot; R<sub>3</sub> olduğunda köprü dengelenir ve V<sub>BC</sub> = 0 V olur.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="setBalancedBridge()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+                Dengeli Köprü Yap
+              </button>
+              <button onclick="resetOriginalValues()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">
+                Sorudaki Değerlere Dön
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SAĞ KOLON: Adım Adım Görsel Çözüm Rehberi -->
+      <div class="lg:col-span-5 space-y-4">
+        <!-- Adım Navigasyon Çubuğu -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Çözüm Adımları</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-prev" onclick="prevStep()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-slate-700 transition">
+                &larr; Önceki
+              </button>
+              <button id="btn-next" onclick="nextStep()" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow shadow-indigo-600/20 transition">
+                Sonraki Adım &rarr;
+              </button>
+            </div>
+          </div>
+
+          <!-- Adım Noktaları (Progress Bar) -->
+          <div id="step-pills" class="grid grid-cols-6 gap-1.5"></div>
+        </div>
+
+        <!-- Aktif Adım İçerik Kartı -->
+        <div id="step-content-container" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+          <!-- JavaScript ile dinamik doldurulacak -->
+        </div>
+
+        <!-- Tüm Adımların Hızlı Özeti (Akordeon / Liste) -->
+        <div class="bg-slate-900/70 border border-slate-800/80 rounded-2xl p-4">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Tüm Adımlara Hızlı Geçiş</h4>
+          <div id="step-list" class="space-y-1.5"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // Devre Parametreleri (Sorudaki orijinal değerler)
+    const defaultParams = {
+      V: 20,
+      R1: 10,
+      R2: 20,
+      R3: 30,
+      R4: 10,
+      R5: 10
+    };
+
+    let params = { ...defaultParams };
+    let currentMethod = 'kcl'; // 'kcl' veya 'kvl'
+    let currentStep = 0;
+    let showFlow = false;
+
+    // Devre Geometrisi Koordinatları
+    const pts = {
+      srcTop: { x: 90, y: 60 },
+      srcBot: { x: 90, y: 380 },
+      A: { x: 390, y: 60 },
+      B: { x: 250, y: 220 },
+      C: { x: 530, y: 220 },
+      D: { x: 390, y: 380 }
+    };
+
+    // Devre Çözücü Fonksiyon (Hem orijinal hem özel değerler için tam analiz)
+    function solveCircuit(p) {
+      const VA = p.V;
+      const VD = 0;
+
+      // KCL Matris Katsayıları:
+      // B düğümü: (1/R1 + 1/R2 + 1/R5)*VB - (1/R5)*VC = VA/R1
+      // C düğümü: -(1/R5)*VB + (1/R3 + 1/R4 + 1/R5)*VC = VA/R3
+      const a11 = (1 / p.R1) + (1 / p.R2) + (1 / p.R5);
+      const a12 = -(1 / p.R5);
+      const b1 = VA / p.R1;
+
+      const a21 = -(1 / p.R5);
+      const a22 = (1 / p.R3) + (1 / p.R4) + (1 / p.R5);
+      const b2 = VA / p.R3;
+
+      const det = a11 * a22 - a12 * a21;
+      const VB = (b1 * a22 - b2 * a12) / det;
+      const VC = (a11 * b2 - a21 * b1) / det;
+      const VBC = VB - VC;
+
+      // Kol akımları
+      const I_R1 = (VA - VB) / p.R1; // A -> B
+      const I_R2 = (VB - VD) / p.R2; // B -> D
+      const I_R3 = (VA - VC) / p.R3; // A -> C
+      const I_R4 = (VC - VD) / p.R4; // C -> D
+      const I_R5 = (VB - VC) / p.R5; // B -> C
+      const I_tot = I_R1 + I_R3;
+
+      // KVL Çevre Akımları (Saat yönünde: I1=Kaynak-A-B-D, I2=A-C-B, I3=B-C-D)
+      // R1(I1-I2) + R2(I1-I3) = V
+      // -R1*I1 + (R1+R3+R5)*I2 - R5*I3 = 0
+      // -R2*I1 - R5*I2 + (R2+R4+R5)*I3 = 0
+      const m1 = I_tot;
+      const m2 = I_R3;
+      const m3 = I_R4;
+
+      return { VA, VB, VC, VD, VBC, I_R1, I_R2, I_R3, I_R4, I_R5, I_tot, m1, m2, m3 };
+    }
+
+    // Kesir HTML Oluşturucu
+    function frac(num, den) {
+      return `<span class="frac"><span>${num}</span><span>${den}</span></span>`;
+    }
+
+    // KCL Adımları Verisi
+    function getKclSteps(sol, isOriginal) {
+      return [
+        {
+          title: "1. Devreyi Tanıma ve Görselleştirme",
+          shortTitle: "Devre Yapısı",
+          badge: "Görselleştirme",
+          highlightNodes: ['A', 'B', 'C', 'D'],
+          highlightBranches: ['R1', 'R2', 'R3', 'R4', 'R5'],
+          showKclArrows: null,
+          revealVoltages: false,
+          showMeter: false,
+          html: `
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Sol taraftaki şemada el yazısı sorudaki <strong>Wheatstone Köprüsü</strong> devresi birebir modellenmiştir.
+              Devre, tepe noktası <strong>A</strong> ile alt noktası <strong>D</strong> arasına bağlanmış <strong>${params.V}V</strong>'luk DC kaynak ile beslenmektedir.
+            </p>
+            <div class="grid grid-cols-2 gap-2.5 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800 text-xs font-mono">
+              <div><span class="text-slate-400">Sol Üst Kol:</span> <span class="text-white font-semibold">R<sub>1</sub> = ${params.R1} &Omega;</span></div>
+              <div><span class="text-slate-400">Sağ Üst Kol:</span> <span class="text-white font-semibold">R<sub>3</sub> = ${params.R3} &Omega;</span></div>
+              <div><span class="text-slate-400">Sol Alt Kol:</span> <span class="text-white font-semibold">R<sub>2</sub> = ${params.R2} &Omega;</span></div>
+              <div><span class="text-slate-400">Sağ Alt Kol:</span> <span class="text-white font-semibold">R<sub>4</sub> = ${params.R4} &Omega;</span></div>
+              <div class="col-span-2 pt-1 border-t border-slate-800/80">
+                <span class="text-amber-400">Köprü Direnci (B-C):</span> <span class="text-amber-300 font-bold">R<sub>5</sub> = ${params.R5} &Omega;</span>
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-500/25 text-xs text-indigo-200">
+              <strong>Hedefimiz:</strong> B ve C düğümleri arasındaki potansiyel farkını (<strong>V<sub>BC</sub> = V<sub>B</sub> &minus; V<sub>C</sub></strong>) Kirchhoff yasalarıyla bulmak.
+            </div>
+          `
+        },
+        {
+          title: "2. Referans Düğümü ve Bilinen Gerilimler",
+          shortTitle: "Referans (A & D)",
+          badge: "Adım 1: Referans",
+          highlightNodes: ['A', 'D'],
+          highlightBranches: [],
+          showKclArrows: null,
+          revealVoltages: 'known',
+          showMeter: false,
+          html: `
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Düğüm gerilimleri yöntemine başlamadan önce devredeki en alt noktayı <strong>referans (toprak)</strong> kabul ederiz:
+            </p>
+            <div class="space-y-2.5 font-mono text-sm">
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-700/80 flex items-center justify-between">
+                <span class="text-slate-300">Alt Düğüm (Referans):</span>
+                <span class="px-2.5 py-0.5 rounded bg-slate-800 text-slate-200 font-bold">V<sub>D</sub> = 0 V</span>
+              </div>
+              <div class="p-3 rounded-xl bg-rose-950/30 border border-rose-500/30 flex items-center justify-between">
+                <span class="text-rose-200">Tepe Düğümü (Kaynak +):</span>
+                <span class="px-2.5 py-0.5 rounded bg-rose-500/20 text-rose-300 font-bold">V<sub>A</sub> = ${params.V} V</span>
+              </div>
+            </div>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Artık devrede bulmamız gereken sadece iki bilinmeyen düğüm gerilimi kaldı: <strong>V<sub>B</sub></strong> ve <strong>V<sub>C</sub></strong>.
+            </p>
+          `
+        },
+        {
+          title: "3. B Düğümü İçin Kirchhoff Akımlar Yasası (KCL)",
+          shortTitle: "B Düğümü KCL",
+          badge: "Adım 2: B Düğümü",
+          highlightNodes: ['B'],
+          highlightBranches: ['R1', 'R2', 'R5'],
+          showKclArrows: 'B',
+          revealVoltages: 'known',
+          showMeter: false,
+          html: `
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Şemada mavi halkayla vurgulanan <strong>B düğümünden çıkan</strong> üç akımın toplamını sıfıra eşitleriz (senin kağıtta yazdığın ilk denklem):
+            </p>
+            <div class="bg-slate-950 p-3.5 rounded-xl border border-sky-500/30 space-y-2.5 overflow-x-auto">
+              <div class="text-xs text-sky-400 font-semibold">Genel KCL Denklemi:</div>
+              <div class="text-sm text-white whitespace-nowrap">
+                ${frac('V<sub>B</sub> &minus; V<sub>A</sub>', 'R<sub>1</sub>')} + ${frac('V<sub>B</sub> &minus; V<sub>C</sub>', 'R<sub>5</sub>')} + ${frac('V<sub>B</sub> &minus; V<sub>D</sub>', 'R<sub>2</sub>')} = 0
+              </div>
+              <div class="text-xs text-slate-400 pt-1 border-t border-slate-800">Değerleri yerine koyalım (V<sub>A</sub>=${params.V}V, V<sub>D</sub>=0V):</div>
+              <div class="text-sm text-sky-200 whitespace-nowrap">
+                ${frac(`V<sub>B</sub> &minus; ${params.V}`, params.R1)} + ${frac('V<sub>B</sub> &minus; V<sub>C</sub>', params.R5)} + ${frac('V<sub>B</sub> &minus; 0', params.R2)} = 0
+              </div>
+              ${isOriginal ? `
+                <div class="text-xs text-slate-400 pt-1 border-t border-slate-800">Tüm denklemi <strong>20</strong> ile genişletirsek:</div>
+                <div class="text-sm font-mono text-slate-200">2(V<sub>B</sub> &minus; 20) + 2(V<sub>B</sub> &minus; V<sub>C</sub>) + V<sub>B</sub> = 0</div>
+                <div class="p-2 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-300 font-mono font-bold text-sm text-center">
+                  5V<sub>B</sub> &minus; 2V<sub>C</sub> = 40 &nbsp;&nbsp;(1. Denklem)
+                </div>
+              ` : `
+                <div class="p-2 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-300 font-mono font-bold text-xs">
+                  (${(1/params.R1 + 1/params.R2 + 1/params.R5).toFixed(3)})V<sub>B</sub> &minus; (${(1/params.R5).toFixed(3)})V<sub>C</sub> = ${(params.V/params.R1).toFixed(2)}
+                </div>
+              `}
+            </div>
+          `
+        },
+        {
+          title: "4. C Düğümü İçin Kirchhoff Akımlar Yasası (KCL)",
+          shortTitle: "C Düğümü KCL",
+          badge: "Adım 3: C Düğümü",
+          highlightNodes: ['C'],
+          highlightBranches: ['R3', 'R4', 'R5'],
+          showKclArrows: 'C',
+          revealVoltages: 'known',
+          showMeter: false,
+          html: `
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Şimdi sağ taraftaki yeşil halkalı <strong>C düğümünden çıkan</strong> üç akımın toplamını sıfıra eşitleyelim:
+            </p>
+            <div class="bg-slate-950 p-3.5 rounded-xl border border-emerald-500/30 space-y-2.5 overflow-x-auto">
+              <div class="text-xs text-emerald-400 font-semibold">Genel KCL Denklemi:</div>
+              <div class="text-sm text-white whitespace-nowrap">
+                ${frac('V<sub>C</sub> &minus; V<sub>A</sub>', 'R<sub>3</sub>')} + ${frac('V<sub>C</sub> &minus; V<sub>B</sub>', 'R<sub>5</sub>')} + ${frac('V<sub>C</sub> &minus; V<sub>D</sub>', 'R<sub>4</sub>')} = 0
+              </div>
+              <div class="text-xs text-slate-400 pt-1 border-t border-slate-800">Değerleri yerine koyalım:</div>
+              <div class="text-sm text-emerald-200 whitespace-nowrap">
+                ${frac(`V<sub>C</sub> &minus; ${params.V}`, params.R3)} + ${frac('V<sub>C</sub> &minus; V<sub>B</sub>', params.R5)} + ${frac('V<sub>C</sub> &minus; 0', params.R4)} = 0
+              </div>
+              ${isOriginal ? `
+                <div class="text-xs text-slate-400 pt-1 border-t border-slate-800">Paydalardan kurtulmak için <strong>30</strong> ile çarpalım:</div>
+                <div class="text-sm font-mono text-slate-200">(V<sub>C</sub> &minus; 20) + 3(V<sub>C</sub> &minus; V<sub>B</sub>) + 3V<sub>C</sub> = 0</div>
+                <div class="p-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono font-bold text-sm text-center">
+                  &minus;3V<sub>B</sub> + 7V<sub>C</sub> = 20 &nbsp;&nbsp;(2. Denklem)
+                </div>
+              ` : `
+                <div class="p-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-mono font-bold text-xs">
+                  &minus;(${(1/params.R5).toFixed(3)})V<sub>B</sub> + (${(1/params.R3 + 1/params.R4 + 1/params.R5).toFixed(3)})V<sub>C</sub> = ${(params.V/params.R3).toFixed(2)}
+                </div>
+              `}
+            </div>
+          `
+        },
+        {
+          title: "5. İki Bilinmeyenli Denklem Sisteminin Çözümü",
+          shortTitle: "Düğüm Gerilimleri",
+          badge: "Adım 4: Çözüm",
+          highlightNodes: ['B', 'C'],
+          highlightBranches: [],
+          showKclArrows: null,
+          revealVoltages: 'all',
+          showMeter: false,
+          html: `
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Elde ettiğimiz iki denklemi ortak çözerek <strong>V<sub>B</sub></strong> ve <strong>V<sub>C</sub></strong> düğüm potansiyellerini buluruz. Şemadaki düğümler artık gerçek gerilim değerlerini göstermektedir:
+            </p>
+            ${isOriginal ? `
+              <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2 font-mono text-xs sm:text-sm">
+                <div class="text-slate-400">1. denklemi 3 ile, 2. denklemi 5 ile çarpıp toplayalım:</div>
+                <div class="pl-2 border-l-2 border-indigo-500 space-y-1 text-slate-200">
+                  <div>15V<sub>B</sub> &minus; 6V<sub>C</sub> = 120</div>
+                  <div>&minus;15V<sub>B</sub> + 35V<sub>C</sub> = 100</div>
+                  <div class="pt-1 border-t border-slate-800 text-emerald-400 font-bold">29V<sub>C</sub> = 220 &rArr; V<sub>C</sub> = ${frac('220', '29')} V &approx; 7.59 V</div>
+                </div>
+                <div class="pt-2 text-sky-400 font-bold">
+                  1. denklemde yerine koyarsak: V<sub>B</sub> = ${frac('320', '29')} V &approx; 11.03 V
+                </div>
+              </div>
+            ` : `
+              <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2 font-mono text-sm">
+                <div class="text-sky-400 font-bold">V<sub>B</sub> = ${sol.VB.toFixed(2)} V</div>
+                <div class="text-emerald-400 font-bold">V<sub>C</sub> = ${sol.VC.toFixed(2)} V</div>
+              </div>
+            `}
+          `
+        },
+        {
+          title: "6. Sonuç: B ve C Arasındaki Gerilim (VBC) ve Köprü Akımı",
+          shortTitle: "Sonuç (VBC)",
+          badge: "Final Sonuç",
+          highlightNodes: ['B', 'C'],
+          highlightBranches: ['R5'],
+          showKclArrows: null,
+          revealVoltages: 'all',
+          showMeter: true,
+          html: `
+            <p class="text-sm text-slate-300 leading-relaxed">
+              <strong>B</strong> noktasının potansiyeli <strong>C</strong> noktasından yüksek olduğu için (V<sub>B</sub> &gt; V<sub>C</sub>), köprü direnci üzerinden <strong>B'den C'ye doğru</strong> akım akar:
+            </p>
+            <div class="bg-gradient-to-br from-amber-500/15 to-indigo-500/15 p-4 rounded-xl border border-amber-500/40 space-y-2.5">
+              <div class="text-xs uppercase tracking-wider font-bold text-amber-300">Köprü Gerilimi (V<sub>BC</sub>)</div>
+              ${isOriginal ? `
+                <div class="text-base sm:text-lg font-mono font-bold text-white">
+                  V<sub>BC</sub> = V<sub>B</sub> &minus; V<sub>C</sub> = ${frac('320', '29')} &minus; ${frac('220', '29')} = <span class="text-amber-300">${frac('100', '29')} V &approx; 3.45 V</span>
+                </div>
+                <div class="text-xs font-mono text-slate-300 pt-2 border-t border-amber-500/20">
+                  Köprü Akımı (I<sub>R5</sub>) = ${frac('V<sub>BC</sub>', 'R<sub>5</sub>')} = <span class="text-cyan-300 font-bold">${frac('10', '29')} A &approx; 0.345 A</span> (B &rarr; C yönünde)
+                </div>
+              ` : `
+                <div class="text-lg font-mono font-bold text-amber-300">
+                  V<sub>BC</sub> = ${sol.VB.toFixed(2)} &minus; ${sol.VC.toFixed(2)} = ${sol.VBC.toFixed(2)} V
+                </div>
+                <div class="text-xs font-mono text-cyan-300 pt-1 border-t border-amber-500/20">
+                  Köprü Akımı (I<sub>R5</sub>) = ${sol.I_R5.toFixed(3)} A
+                </div>
+              `}
+            </div>
+            <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800 text-xs font-mono space-y-1 text-slate-300">
+              <div class="text-slate-400 font-sans font-semibold mb-1">Tüm Kol Akımları Özeti:</div>
+              <div class="flex justify-between"><span>I<sub>R1</sub> (A &rarr; B):</span><span class="text-white">${sol.I_R1.toFixed(3)} A ${isOriginal ? '(26/29 A)' : ''}</span></div>
+              <div class="flex justify-between"><span>I<sub>R2</sub> (B &rarr; D):</span><span class="text-white">${sol.I_R2.toFixed(3)} A ${isOriginal ? '(16/29 A)' : ''}</span></div>
+              <div class="flex justify-between"><span>I<sub>R3</sub> (A &rarr; C):</span><span class="text-white">${sol.I_R3.toFixed(3)} A ${isOriginal ? '(12/29 A)' : ''}</span></div>
+              <div class="flex justify-between"><span>I<sub>R4</sub> (C &rarr; D):</span><span class="text-white">${sol.I_R4.toFixed(3)} A ${isOriginal ? '(22/29 A)' : ''}</span></div>
+              <div class="flex justify-between text-amber-300 font-semibold"><span>I<sub>R5</sub> (B &rarr; C):</span><span>${sol.I_R5.toFixed(3)} A ${isOriginal ? '(10/29 A)' : ''}</span></div>
+            </div>
+          `
+        }
+      ];
+    }
+
+    // KVL Adımları Verisi
+    function getKvlSteps(sol, isOriginal) {
+      return [
+        {
+          title: "1. Devreyi 3 Kapalı Çevreye (Göze) Ayırma",
+          shortTitle: "3 Kapalı Göz",
+          badge: "KVL Görselleştirme",
+          highlightNodes: ['A', 'B', 'C', 'D'],
+          highlightBranches: [],
+          kvlLoops: [1, 2, 3],
+          revealVoltages: false,
+          showMeter: false,
+          html: `
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Kirchhoff Gerilimler Yasası (KVL) ile çözmek için şemada gösterilen saat yönündeki <strong>3 bağımsız çevre akımını</strong> tanımlarız:
+            </p>
+            <ul class="space-y-2 text-xs font-mono">
+              <li class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200">
+                <strong>I<sub>1</sub> (Sol Kaynak Gözü):</strong> D &rarr; A &rarr; B &rarr; D çevresi
+              </li>
+              <li class="p-2.5 rounded-xl bg-sky-500/10 border border-sky-500/30 text-sky-200">
+                <strong>I<sub>2</sub> (Üst Üçgen Gözü):</strong> A &rarr; C &rarr; B &rarr; A çevresi
+              </li>
+              <li class="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-200">
+                <strong>I<sub>3</sub> (Alt Üçgen Gözü):</strong> B &rarr; C &rarr; D &rarr; B çevresi
+              </li>
+            </ul>
+          `
+        },
+        {
+          title: "2. Sol Kaynak Gözü (I₁) KVL Denklemi",
+          shortTitle: "1. Göz (I₁)",
+          badge: "KVL: 1. Göz",
+          highlightNodes: ['A', 'B', 'D'],
+          highlightBranches: ['R1', 'R2'],
+          kvlLoops: [1],
+          revealVoltages: 'known',
+          showMeter: false,
+          html: `
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Kaynak gözünde saat yönünde dolaşırken gerilim yükselmelerini ve düşüşlerini toplarız:
+            </p>
+            <div class="bg-slate-950 p-3.5 rounded-xl border border-rose-500/30 space-y-2 font-mono text-xs sm:text-sm">
+              <div class="text-slate-300">&minus;V + R<sub>1</sub>(I<sub>1</sub> &minus; I<sub>2</sub>) + R<sub>2</sub>(I<sub>1</sub> &minus; I<sub>3</sub>) = 0</div>
+              <div class="text-rose-200">&minus;${params.V} + ${params.R1}(I<sub>1</sub> &minus; I<sub>2</sub>) + ${params.R2}(I<sub>1</sub> &minus; I<sub>3</sub>) = 0</div>
+              ${isOriginal ? `
+                <div class="p-2 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 font-bold text-center">
+                  3I<sub>1</sub> &minus; I<sub>2</sub> &minus; 2I<sub>3</sub> = 2
+                </div>
+              ` : ''}
+            </div>
+          `
+        },
+        {
+          title: "3. Üst Üçgen Gözü (I₂) KVL Denklemi",
+          shortTitle: "2. Göz (I₂)",
+          badge: "KVL: 2. Göz",
+          highlightNodes: ['A', 'C', 'B'],
+          highlightBranches: ['R1', 'R3', 'R5'],
+          kvlLoops: [2],
+          revealVoltages: 'known',
+          showMeter: false,
+          html: `
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Üst A-C-B üçgeninde kaynak bulunmadığı için dirençler üzerindeki gerilim düşümleri toplamı sıfırdır:
+            </p>
+            <div class="bg-slate-950 p-3.5 rounded-xl border border-sky-500/30 space-y-2 font-mono text-xs sm:text-sm">
+              <div class="text-slate-300">R<sub>3</sub>I<sub>2</sub> + R<sub>5</sub>(I<sub>2</sub> &minus; I<sub>3</sub>) + R<sub>1</sub>(I<sub>2</sub> &minus; I<sub>1</sub>) = 0</div>
+              <div class="text-sky-200">${params.R3}I<sub>2</sub> + ${params.R5}(I<sub>2</sub> &minus; I<sub>3</sub>) + ${params.R1}(I<sub>2</sub> &minus; I<sub>1</sub>) = 0</div>
+              ${isOriginal ? `
+                <div class="p-2 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-300 font-bold text-center">
+                  &minus;I<sub>1</sub> + 5I<sub>2</sub> &minus; I<sub>3</sub> = 0
+                </div>
+              ` : ''}
+            </div>
+          `
+        },
+        {
+          title: "4. Alt Üçgen Gözü (I₃) KVL Denklemi",
+          shortTitle: "3. Göz (I₃)",
+          badge: "KVL: 3. Göz",
+          highlightNodes: ['B', 'C', 'D'],
+          highlightBranches: ['R2', 'R4', 'R5'],
+          kvlLoops: [3],
+          revealVoltages: 'known',
+          showMeter: false,
+          html: `
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Alt B-C-D üçgeninde saat yönünde çevre denklemini yazalım:
+            </p>
+            <div class="bg-slate-950 p-3.5 rounded-xl border border-emerald-500/30 space-y-2 font-mono text-xs sm:text-sm">
+              <div class="text-slate-300">R<sub>5</sub>(I<sub>3</sub> &minus; I<sub>2</sub>) + R<sub>4</sub>I<sub>3</sub> + R<sub>2</sub>(I<sub>3</sub> &minus; I<sub>1</sub>) = 0</div>
+              <div class="text-emerald-200">${params.R5}(I<sub>3</sub> &minus; I<sub>2</sub>) + ${params.R4}I<sub>3</sub> + ${params.R2}(I<sub>3</sub> &minus; I<sub>1</sub>) = 0</div>
+              ${isOriginal ? `
+                <div class="p-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 font-bold text-center">
+                  &minus;2I<sub>1</sub> &minus; I<sub>2</sub> + 4I<sub>3</sub> = 0
+                </div>
+              ` : ''}
+            </div>
+          `
+        },
+        {
+          title: "5. Çevre Akımlarının Bulunması",
+          shortTitle: "Çevre Akımları",
+          badge: "KVL: Çözüm",
+          highlightNodes: ['B', 'C'],
+          highlightBranches: ['R5'],
+          kvlLoops: [2, 3],
+          revealVoltages: 'all',
+          showMeter: false,
+          html: `
+            <p class="text-sm text-slate-300 leading-relaxed">
+              3 bilinmeyenli denklem sistemi çözüldüğünde çevre akımları elde edilir:
+            </p>
+            <div class="bg-slate-950 p-3.5 rounded-xl border border-slate-800 space-y-2 font-mono text-sm">
+              <div>I<sub>1</sub> = <span class="text-rose-300 font-bold">${isOriginal ? frac('38', '29') + ' A' : sol.m1.toFixed(3) + ' A'}</span></div>
+              <div>I<sub>2</sub> = <span class="text-sky-300 font-bold">${isOriginal ? frac('12', '29') + ' A' : sol.m2.toFixed(3) + ' A'}</span></div>
+              <div>I<sub>3</sub> = <span class="text-emerald-300 font-bold">${isOriginal ? frac('22', '29') + ' A' : sol.m3.toFixed(3) + ' A'}</span></div>
+            </div>
+          `
+        },
+        {
+          title: "6. KVL ile Köprü Gerilimi (VBC) Doğrulaması",
+          shortTitle: "Sonuç (VBC)",
+          badge: "Final Sonuç",
+          highlightNodes: ['B', 'C'],
+          highlightBranches: ['R5'],
+          kvlLoops: [2, 3],
+          revealVoltages: 'all',
+          showMeter: true,
+          html: `
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Köprü kolu <strong>R<sub>5</sub></strong> üzerinden B'den C'ye akan net akım <strong>I<sub>3</sub> &minus; I<sub>2</sub></strong> farkına eşittir:
+            </p>
+            <div class="bg-gradient-to-br from-amber-500/15 to-indigo-500/15 p-4 rounded-xl border border-amber-500/40 space-y-2 font-mono">
+              <div class="text-xs text-slate-300">I<sub>R5</sub> = I<sub>3</sub> &minus; I<sub>2</sub> = ${isOriginal ? `${frac('22', '29')} &minus; ${frac('12', '29')} = ${frac('10', '29')} A` : `${sol.I_R5.toFixed(3)} A`}</div>
+              <div class="text-base sm:text-lg font-bold text-amber-300 pt-1 border-t border-amber-500/20">
+                V<sub>BC</sub> = I<sub>R5</sub> &middot; R<sub>5</sub> = ${isOriginal ? `${frac('10', '29')} &times; 10 = ${frac('100', '29')} V &approx; 3.45 V` : `${sol.VBC.toFixed(2)} V`}
+              </div>
+            </div>
+            <p class="text-xs text-slate-400">
+              Görüldüğü gibi hem KCL (Düğüm Gerilimleri) hem de KVL (Çevre Akımları) yöntemleri birebir aynı <strong>3.45 V</strong> sonucunu verir.
+            </p>
+          `
+        }
+      ];
+    }
+
+    // SVG İçinde İki Nokta Arasına Direnç Çizen Yardımcı Fonksiyon
+    function createResistorSVG(x1, y1, x2, y2, label, valueText, isHighlighted, labelOffset = { dx: 0, dy: 0 }) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      const ux = dx / len;
+      const uy = dy / len;
+      const nx = -uy; // Normal vektör
+      const ny = ux;
+
+      const zigLen = 64;
+      const startDist = (len - zigLen) / 2;
+      const endDist = startDist + zigLen;
+
+      const pStart = { x: x1 + ux * startDist, y: y1 + uy * startDist };
+      const pEnd = { x: x1 + ux * endDist, y: y1 + uy * endDist };
+
+      // Zigzag noktaları
+      const peaks = 6;
+      const amp = 8;
+      let pathD = `M ${x1} ${y1} L ${pStart.x} ${pStart.y} `;
+      for (let i = 1; i <= peaks; i++) {
+        const dist = startDist + (zigLen * (i - 0.5)) / peaks;
+        const side = i % 2 === 1 ? 1 : -1;
+        const px = x1 + ux * dist + nx * amp * side;
+        const py = y1 + uy * dist + ny * amp * side;
+        pathD += `L ${px.toFixed(1)} ${py.toFixed(1)} `;
+      }
+      pathD += `L ${pEnd.x} ${pEnd.y} L ${x2} ${y2}`;
+
+      const midX = (x1 + x2) / 2 + labelOffset.dx;
+      const midY = (y1 + y2) / 2 + labelOffset.dy;
+
+      const strokeColor = isHighlighted ? '#fbbf24' : '#64748b';
+      const strokeWidth = isHighlighted ? 3.2 : 2.2;
+      const badgeBg = isHighlighted ? '#451a03' : '#0f172a';
+      const badgeBorder = isHighlighted ? '#f59e0b' : '#334155';
+
+      return `
+        <g class="transition-all duration-300">
+          ${isHighlighted ? `<path d="${pathD}" fill="none" stroke="#f59e0b" stroke-width="8" stroke-opacity="0.22" stroke-linecap="round" stroke-linejoin="round" />` : ''}
+          <path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" />
+          <g transform="translate(${midX}, ${midY})">
+            <rect x="-36" y="-13" width="72" height="26" rx="6" fill="${badgeBg}" stroke="${badgeBorder}" stroke-width="1.2" />
+            <text x="0" y="4" text-anchor="middle" fill="${isHighlighted ? '#fde68a' : '#e2e8f0'}" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">
+              ${label}=${valueText}Ω
+            </text>
+          </g>
+        </g>
+      `;
+    }
+
+    // Ana SVG Devre Çizim Fonksiyonu
+    function renderCircuit() {
+      const sol = solveCircuit(params);
+      const isOrig = JSON.stringify(params) === JSON.stringify(defaultParams);
+      const steps = currentMethod === 'kcl' ? getKclSteps(sol, isOrig) : getKvlSteps(sol, isOrig);
+      const step = steps[currentStep];
+
+      const layerWires = document.getElementById('layer-wires');
+      const layerComponents = document.getElementById('layer-components');
+      const layerNodes = document.getElementById('layer-nodes');
+      const layerKclArrows = document.getElementById('layer-kcl-arrows');
+      const layerKvlLoops = document.getElementById('layer-kvl-loops');
+      const layerFlows = document.getElementById('layer-flows');
+      const layerMeter = document.getElementById('layer-meter');
+
+      // 1. Besleme Telleri (Sol Kaynak <-> A ve D)
+      layerWires.innerHTML = `
+        <!-- Üst Besleme Hattı -->
+        <polyline points="${pts.srcTop.x},195 ${pts.srcTop.x},${pts.A.y} ${pts.A.x},${pts.A.y}" fill="none" stroke="#64748b" stroke-width="2.2" />
+        <!-- Alt Besleme Hattı -->
+        <polyline points="${pts.srcBot.x},245 ${pts.srcBot.x},${pts.D.y} ${pts.D.x},${pts.D.y}" fill="none" stroke="#64748b" stroke-width="2.2" />
+        <!-- Toprak (GND) Sembolü (D Düğümü Altında) -->
+        <g transform="translate(${pts.D.x}, ${pts.D.y})">
+          <line x1="0" y1="0" x2="0" y2="24" stroke="#94a3b8" stroke-width="2" />
+          <line x1="-14" y1="24" x2="14" y2="24" stroke="#94a3b8" stroke-width="2.2" />
+          <line x1="-9" y1="30" x2="9" y2="30" stroke="#94a3b8" stroke-width="2" />
+          <line x1="-4" y1="36" x2="4" y2="36" stroke="#94a3b8" stroke-width="1.8" />
+          <text x="20" y="30" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">0V (Ref)</text>
+        </g>
+      `;
+
+      // 2. DC Kaynak ve 5 Direnç
+      const hl = step.highlightBranches || [];
+      let compHTML = `
+        <!-- DC Gerilim Kaynağı (Sol) -->
+        <g transform="translate(${pts.srcTop.x}, 220)">
+          <circle cx="0" cy="0" r="26" fill="#0f172a" stroke="#f43f5e" stroke-width="2" />
+          <!-- Uzun (+) Çizgi -->
+          <line x1="-12" y1="-6" x2="12" y2="-6" stroke="#fda4af" stroke-width="2.5" />
+          <!-- Kısa Kalın (-) Çizgi -->
+          <line x1="-6" y1="6" x2="6" y2="6" stroke="#fda4af" stroke-width="3.5" />
+          <text x="-18" y="-12" fill="#fb7185" font-family="JetBrains Mono, monospace" font-size="13" font-weight="bold">+</text>
+          <text x="-18" y="19" fill="#94a3b8" font-family="JetBrains Mono, monospace" font-size="13" font-weight="bold">&minus;</text>
+          <rect x="-82" y="-14" width="48" height="28" rx="6" fill="#1e1b4b" stroke="#f43f5e" stroke-width="1.2" />
+          <text x="-58" y="4" text-anchor="middle" fill="#fecdd3" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">V=${params.V}V</text>
+        </g>
+      `;
+
+      compHTML += createResistorSVG(pts.A.x, pts.A.y, pts.B.x, pts.B.y, 'R1', params.R1, hl.includes('R1'), { dx: -44, dy: -16 });
+      compHTML += createResistorSVG(pts.A.x, pts.A.y, pts.C.x, pts.C.y, 'R3', params.R3, hl.includes('R3'), { dx: 46, dy: -16 });
+      compHTML += createResistorSVG(pts.B.x, pts.B.y, pts.D.x, pts.D.y, 'R2', params.R2, hl.includes('R2'), { dx: -44, dy: 16 });
+      compHTML += createResistorSVG(pts.C.x, pts.C.y, pts.D.x, pts.D.y, 'R4', params.R4, hl.includes('R4'), { dx: 46, dy: 16 });
+      compHTML += createResistorSVG(pts.B.x, pts.B.y, pts.C.x, pts.C.y, 'R5', params.R5, hl.includes('R5'), { dx: 0, dy: -22 });
+
+      layerComponents.innerHTML = compHTML;
+
+      // 3. KCL Düğümden Çıkan Akım Okları (Adım 3 ve 4)
+      if (step.showKclArrows === 'B') {
+        layerKclArrows.innerHTML = `
+          <line x1="268" y1="198" x2="296" y2="166" stroke="#38bdf8" stroke-width="3" marker-end="url(#arrow-blue)" />
+          <line x1="278" y1="220" x2="325" y2="220" stroke="#38bdf8" stroke-width="3" marker-end="url(#arrow-blue)" />
+          <line x1="268" y1="242" x2="296" y2="274" stroke="#38bdf8" stroke-width="3" marker-end="url(#arrow-blue)" />
+        `;
+      } else if (step.showKclArrows === 'C') {
+        layerKclArrows.innerHTML = `
+          <line x1="512" y1="198" x2="484" y2="166" stroke="#34d399" stroke-width="3" marker-end="url(#arrow-emerald)" />
+          <line x1="502" y1="220" x2="455" y2="220" stroke="#34d399" stroke-width="3" marker-end="url(#arrow-emerald)" />
+          <line x1="512" y1="242" x2="484" y2="274" stroke="#34d399" stroke-width="3" marker-end="url(#arrow-emerald)" />
+        `;
+      } else {
+        layerKclArrows.innerHTML = '';
+      }
+
+      // 4. KVL Çevre Döngüleri (Eğer KVL sekmesindeyse)
+      if (currentMethod === 'kvl' && step.kvlLoops) {
+        layerKvlLoops.classList.remove('hidden');
+        let loopsHTML = '';
+        if (step.kvlLoops.includes(1)) {
+          loopsHTML += `
+            <g transform="translate(175, 220)">
+              <path d="M -22 -28 A 35 35 0 1 1 -22 28" fill="none" stroke="#fb7185" stroke-width="2.5" marker-end="url(#arrow-rose)" />
+              <text x="0" y="5" text-anchor="middle" fill="#fda4af" font-family="JetBrains Mono, monospace" font-size="14" font-weight="bold">I₁</text>
+            </g>
+          `;
+        }
+        if (step.kvlLoops.includes(2)) {
+          loopsHTML += `
+            <g transform="translate(390, 148)">
+              <path d="M -20 -18 A 26 26 0 1 1 -20 18" fill="none" stroke="#38bdf8" stroke-width="2.5" marker-end="url(#arrow-blue)" />
+              <text x="0" y="5" text-anchor="middle" fill="#7dd3fc" font-family="JetBrains Mono, monospace" font-size="14" font-weight="bold">I₂</text>
+            </g>
+          `;
+        }
+        if (step.kvlLoops.includes(3)) {
+          loopsHTML += `
+            <g transform="translate(390, 295)">
+              <path d="M -20 -18 A 26 26 0 1 1 -20 18" fill="none" stroke="#34d399" stroke-width="2.5" marker-end="url(#arrow-emerald)" />
+              <text x="0" y="5" text-anchor="middle" fill="#6ee7b7" font-family="JetBrains Mono, monospace" font-size="14" font-weight="bold">I₃</text>
+            </g>
+          `;
+        }
+        layerKvlLoops.innerHTML = loopsHTML;
+      } else {
+        layerKvlLoops.classList.add('hidden');
+        layerKvlLoops.innerHTML = '';
+      }
+
+      // 5. Canlı Akım Akışı Animasyonu (Son adımda otomatik veya kullanıcı butonuyla)
+      const activeFlow = showFlow || step.showMeter;
+      if (activeFlow) {
+        const bridgeDir = sol.I_R5 >= 0
+          ? `M ${pts.B.x} ${pts.B.y} L ${pts.C.x} ${pts.C.y}`
+          : `M ${pts.C.x} ${pts.C.y} L ${pts.B.x} ${pts.B.y}`;
+
+        layerFlows.innerHTML = `
+          <path d="M ${pts.srcTop.x} 195 L ${pts.srcTop.x} ${pts.A.y} L ${pts.A.x} ${pts.A.y}" fill="none" stroke="#38bdf8" stroke-width="3" class="animate-flow-fast" />
+          <path d="M ${pts.A.x} ${pts.A.y} L ${pts.B.x} ${pts.B.y}" fill="none" stroke="#38bdf8" stroke-width="2.8" class="animate-flow" />
+          <path d="M ${pts.A.x} ${pts.A.y} L ${pts.C.x} ${pts.C.y}" fill="none" stroke="#34d399" stroke-width="2.5" class="animate-flow-slow" />
+          <path d="M ${pts.B.x} ${pts.B.y} L ${pts.D.x} ${pts.D.y}" fill="none" stroke="#38bdf8" stroke-width="2.5" class="animate-flow" />
+          <path d="M ${pts.C.x} ${pts.C.y} L ${pts.D.x} ${pts.D.y}" fill="none" stroke="#34d399" stroke-width="2.8" class="animate-flow" />
+          ${Math.abs(sol.I_R5) > 0.001 ? `<path d="${bridgeDir}" fill="none" stroke="#fbbf24" stroke-width="3.2" class="animate-flow" />` : ''}
+        `;
+      } else {
+        layerFlows.innerHTML = '';
+      }
+
+      // 6. Düğüm Noktaları (A, B, C, D) ve Dinamik Gerilim Etiketleri
+      const hlNodes = step.highlightNodes || [];
+      const rev = step.revealVoltages;
+
+      const nodesConfig = [
+        {
+          id: 'A', x: pts.A.x, y: pts.A.y, color: '#f43f5e',
+          vText: rev ? `${sol.VA.toFixed(1)}V` : 'A',
+          labelPos: { dx: 0, dy: -22 },
+          tag: rev ? `A (${sol.VA}V)` : 'A'
+        },
+        {
+          id: 'B', x: pts.B.x, y: pts.B.y, color: '#0ea5e9',
+          labelPos: { dx: -54, dy: 4 },
+          tag: rev === 'all' ? `B: ${sol.VB.toFixed(2)}V` : 'B (VB)'
+        },
+        {
+          id: 'C', x: pts.C.x, y: pts.C.y, color: '#10b981',
+          labelPos: { dx: 56, dy: 4 },
+          tag: rev === 'all' ? `C: ${sol.VC.toFixed(2)}V` : 'C (VC)'
+        },
+        {
+          id: 'D', x: pts.D.x, y: pts.D.y, color: '#94a3b8',
+          labelPos: { dx: -46, dy: 14 },
+          tag: rev ? 'D (0V)' : 'D'
+        }
+      ];
+
+      layerNodes.innerHTML = nodesConfig.map(n => {
+        const isHl = hlNodes.includes(n.id);
+        return `
+          <g transform="translate(${n.x}, ${n.y})">
+            ${isHl ? `<circle cx="0" cy="0" r="14" fill="${n.color}" class="node-pulse" />` : ''}
+            <circle cx="0" cy="0" r="7" fill="${n.color}" stroke="#0f172a" stroke-width="2" />
+            <g transform="translate(${n.labelPos.dx}, ${n.labelPos.dy})">
+              <rect x="-38" y="-11" width="76" height="22" rx="6" fill="#0f172a" stroke="${isHl ? n.color : '#334155'}" stroke-width="1.3" />
+              <text x="0" y="4" text-anchor="middle" fill="#f8fafc" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700">
+                ${n.tag}
+              </text>
+            </g>
+          </g>
+        `;
+      }).join('');
+
+      // 7. Son Adımda Voltmetre Rozeti (B-C Arası)
+      if (step.showMeter) {
+        layerMeter.innerHTML = `
+          <g transform="translate(390, 256)">
+            <rect x="-78" y="-15" width="156" height="30" rx="8" fill="#451a03" stroke="#fbbf24" stroke-width="1.5" />
+            <text x="0" y="4" text-anchor="middle" fill="#fde68a" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="700">
+              V_BC = ${sol.VBC.toFixed(2)} V
+            </text>
+          </g>
+        `;
+      } else {
+        layerMeter.innerHTML = '';
+      }
+
+      // Alt Özet Kartlarını Güncelle
+      updateSummaryCards(sol, rev, isOrig);
+    }
+
+    function updateSummaryCards(sol, rev, isOrig) {
+      const valVb = document.getElementById('val-vb');
+      const subVb = document.getElementById('sub-vb');
+      const valVc = document.getElementById('val-vc');
+      const subVc = document.getElementById('sub-vc');
+      const valVbc = document.getElementById('val-vbc');
+      const subVbc = document.getElementById('sub-vbc');
+
+      document.querySelector('#card-va div:nth-child(2)').textContent = `${sol.VA.toFixed(2)} V`;
+
+      if (rev === 'all') {
+        valVb.textContent = `${sol.VB.toFixed(2)} V`;
+        subVb.textContent = isOrig ? '320 / 29 V' : 'Hesaplandı';
+        valVc.textContent = `${sol.VC.toFixed(2)} V`;
+        subVc.textContent = isOrig ? '220 / 29 V' : 'Hesaplandı';
+        valVbc.textContent = `${sol.VBC.toFixed(2)} V`;
+        subVbc.textContent = isOrig ? '100 / 29 V' : (Math.abs(sol.VBC) < 0.001 ? 'Köprü Dengede!' : 'VB - VC');
+      } else {
+        valVb.textContent = '? V';
+        subVb.textContent = 'Bilinmeyen Düğüm';
+        valVc.textContent = '? V';
+        subVc.textContent = 'Bilinmeyen Düğüm';
+        valVbc.textContent = '? V';
+        subVbc.textContent = 'VB - VC Farkı';
+      }
+    }
+
+    // Sağ Paneli Güncelle
+    function renderStepUI() {
+      const sol = solveCircuit(params);
+      const isOrig = JSON.stringify(params) === JSON.stringify(defaultParams);
+      const steps = currentMethod === 'kcl' ? getKclSteps(sol, isOrig) : getKvlSteps(sol, isOrig);
+      const step = steps[currentStep];
+
+      document.getElementById('stage-badge').textContent = step.badge;
+      document.getElementById('canvas-title').textContent = step.title;
+
+      // Adım İlerleme Çubuğu
+      const pillsContainer = document.getElementById('step-pills');
+      pillsContainer.innerHTML = steps.map((_, idx) => {
+        let bg = 'bg-slate-800';
+        if (idx < currentStep) bg = 'bg-indigo-500/60';
+        if (idx === currentStep) bg = 'bg-indigo-500 ring-2 ring-indigo-400/50';
+        return `<button onclick="goToStep(${idx})" class="h-2 rounded-full transition-all ${bg}" title="Adım ${idx + 1}"></button>`;
+      }).join('');
+
+      // Buton Durumları
+      document.getElementById('btn-prev').disabled = currentStep === 0;
+      document.getElementById('btn-next').disabled = currentStep === steps.length - 1;
+
+      // Adım İçeriği
+      document.getElementById('step-content-container').innerHTML = `
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <h3 class="text-base sm:text-lg font-bold text-white">${step.title}</h3>
+        </div>
+        <div class="space-y-3.5">
+          ${step.html}
+        </div>
+      `;
+
+      // Hızlı Geçiş Listesi
+      const listContainer = document.getElementById('step-list');
+      listContainer.innerHTML = steps.map((s, idx) => {
+        const active = idx === currentStep;
+        return `
+          <button onclick="goToStep(${idx})" class="w-full text-left px-3 py-2 rounded-xl text-xs font-medium flex items-center justify-between transition ${
+            active
+              ? 'bg-indigo-600/20 text-indigo-200 border border-indigo-500/40'
+              : 'bg-slate-950/50 text-slate-400 hover:bg-slate-800/70 hover:text-slate-200 border border-transparent'
+          }">
+            <span>${s.title}</span>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded ${active ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-400'}">
+              ${idx + 1}/${steps.length}
+            </span>
+          </button>
+        `;
+      }).join('');
+
+      renderCircuit();
+    }
+
+    // Etkileşim Fonksiyonları
+    function nextStep() {
+      if (currentStep < 5) {
+        currentStep++;
+        renderStepUI();
+      }
+    }
+
+    function prevStep() {
+      if (currentStep > 0) {
+        currentStep--;
+        renderStepUI();
+      }
+    }
+
+    function goToStep(idx) {
+      currentStep = idx;
+      renderStepUI();
+    }
+
+    function switchMethod(method) {
+      currentMethod = method;
+      const tabKcl = document.getElementById('tab-kcl');
+      const tabKvl = document.getElementById('tab-kvl');
+
+      if (method === 'kcl') {
+        tabKcl.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow';
+        tabKvl.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+      } else {
+        tabKvl.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-indigo-600 text-white shadow';
+        tabKcl.className = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-300 hover:text-white';
+      }
+      renderStepUI();
+    }
+
+    function toggleCurrentFlow() {
+      showFlow = !showFlow;
+      const btnText = document.getElementById('flow-btn-text');
+      btnText.textContent = showFlow ? 'Akım Akışını Gizle' : 'Akım Akışını Göster';
+      renderCircuit();
+    }
+
+    function setBalancedBridge() {
+      // R1*R4 = R2*R3 -> 10*20 = 20*10 (Dengeli köprü örneği)
+      params = { V: 20, R1: 10, R2: 20, R3: 10, R4: 20, R5: 10 };
+      currentStep = 5;
+      renderStepUI();
+    }
+
+    function resetOriginalValues() {
+      params = { ...defaultParams };
+      currentStep = 0;
+      renderStepUI();
+    }
+
+    // Başlangıç Çizimi
+    window.addEventListener('DOMContentLoaded', () => {
+      renderStepUI();
+    });
+  </script>
+</body>
+</html>

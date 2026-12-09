@@ -1,0 +1,2605 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temel Elektronik - Problem Çözme ve Devre Tasarım Laboratuvarı</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js (3B Cihaz Simülasyonu) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+
+    /* Devre Tahtası Etkileşimleri */
+    .slot-hit {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .slot-hit:hover .slot-guide {
+      stroke: #38bdf8;
+      stroke-opacity: 0.9;
+      stroke-width: 3;
+    }
+    .slot-selected .slot-selection-ring {
+      opacity: 1 !important;
+    }
+
+    /* Akım Akışı Noktaları Animasyonu */
+    @keyframes currentFlowFwd {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+    @keyframes currentFlowRev {
+      to {
+        stroke-dashoffset: 24;
+      }
+    }
+    .flow-fwd {
+      stroke-dasharray: 4 8;
+      animation: currentFlowFwd 0.6s linear infinite;
+    }
+    .flow-rev {
+      stroke-dasharray: 4 8;
+      animation: currentFlowRev 0.6s linear infinite;
+    }
+
+    /* LED Parlama Efekti */
+    .led-glow {
+      transition: opacity 0.12s ease, r 0.12s ease;
+    }
+
+    /* 3B Sahne Canvas Stili */
+    #device-3d-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #device-3d-canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Özel Değer Sürgüsü */
+    input[type="range"].comp-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].comp-slider::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+    input[type="range"].comp-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      margin-top: -5px;
+      background-color: #f59e0b;
+      height: 16px;
+      width: 16px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-200 selection:text-sky-900">
+
+  <!-- Bildirim Kutusu (Toast) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
+    <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium border border-slate-700">
+      <span id="toast-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+      <span id="toast-message">Devre güncellendi.</span>
+    </div>
+  </div>
+
+  <!-- Üst Başlık -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-sky-100 text-sky-800">
+            Temel Elektronik Laboratuvarı
+          </span>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+            Diyot • Bobin • Kondansatör • LED • Direnç
+          </span>
+        </div>
+        <h1 class="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+          Probleme Dayalı Devre Tasarım ve Simülasyon Atölyesi
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-verify-solution" type="button"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition shadow-sm">
+          <span>✓</span>
+          <span>Devreyi Test Et &amp; Kontrol Et</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 1. ADIM: PROBLEM SEÇİCİ VE GÖREV KARTI -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <!-- Problem Sekmeleri (Günlük Hayat Cihaz Senaryoları) -->
+      <div class="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center gap-2 overflow-x-auto">
+        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1 shrink-0">Günlük Hayat Senaryoları:</span>
+        <button type="button" data-problem="0" class="problem-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white shrink-0 transition">
+          1. Kamp El Feneri (Pil Koruması)
+        </button>
+        <button type="button" data-problem="1" class="problem-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-sky-50 shrink-0 transition">
+          2. Merdiven Gece Lambası (RC)
+        </button>
+        <button type="button" data-problem="2" class="problem-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-sky-50 shrink-0 transition">
+          3. Masa Lambası Adaptörü (AC-DC)
+        </button>
+        <button type="button" data-problem="3" class="problem-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-sky-50 shrink-0 transition">
+          4. Araç Gösterge Paneli (LC Filtre)
+        </button>
+        <button type="button" data-problem="4" class="problem-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-sky-50 shrink-0 transition">
+          5. Akıllı Kapı Kilidi (Ters EMK)
+        </button>
+      </div>
+
+      <!-- Aktif Problem Açıklaması -->
+      <div class="p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div class="space-y-2 max-w-3xl">
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="prob-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-indigo-100 text-indigo-800">
+              Görev 1 / 5 • Diyot &amp; Direnç Uygulaması
+            </span>
+            <span id="prob-source-tag" class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700">
+              Kaynak: 9V DC Pil
+            </span>
+          </div>
+          <h2 id="prob-title" class="text-lg sm:text-xl font-extrabold text-slate-900">
+            Problem 1: Ters Pil Bağlantısına Dayanıklı LED Gösterge Devresi
+          </h2>
+          <p id="prob-desc" class="text-sm text-slate-600 leading-relaxed">
+            Bir cihazın ön panelinde <strong>9V DC pil</strong> ile çalışacak yeşil bir durum gösterge LED'i tasarlayacaksınız. Ancak kullanıcılar pili sık sık ters takıyor ve LED bozuluyor. Hem LED üzerinden geçen akımı güvenli seviyede (10–25 mA) tutan hem de pil ters bağlandığında akımı keserek LED'i koruyan devreyi aşağıda kurun.
+          </p>
+
+          <!-- İpucu Kutusu (Gizli/Açık) -->
+          <div id="prob-hint-box" class="hidden mt-3 bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-950 leading-relaxed">
+            <strong>💡 Tasarım İpucu:</strong> <span id="prob-hint-text"></span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap lg:flex-col items-stretch sm:items-center lg:items-end gap-2 shrink-0">
+          <button id="btn-toggle-hint" type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300 hover:bg-amber-200 transition">
+            <span>💡</span>
+            <span>İpucu Göster</span>
+          </button>
+          <button id="btn-load-example" type="button"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200 transition">
+            <span>📐</span>
+            <span>Örnek Çözümü Göster</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ADIM: DEVRE KURMA TAHTASI + 3B CİHAZ GÖRÜNÜMÜ VE ÖLÇÜM PANELİ -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Sol / Ana Kolon: Bileşen Çantası ve İnteraktif Devre Şeması (7 birim) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+
+        <!-- Bileşen Çantası (Component Palette) -->
+        <div class="bg-slate-50 border-b border-slate-200 p-3 sm:p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">
+              1. Bileşen Seçin &rarr; 2. Şemadaki Kesikli Yuvalara Tıklayın
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-rotate-comp" type="button" title="Seçili Diyot/LED Yönünü Çevir"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-300 text-slate-700 hover:bg-sky-50 hover:text-sky-700 transition">
+                ↻ Yön Çevir
+              </button>
+              <button id="btn-clear-board" type="button"
+                class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 border border-rose-200 text-rose-700 hover:bg-rose-100 transition">
+                🗑 Temizle
+              </button>
+            </div>
+          </div>
+
+          <!-- Seçilebilir Eleman Düğmeleri -->
+          <div class="grid grid-cols-4 sm:grid-cols-8 gap-1.5" id="palette-grid">
+            <button type="button" data-tool="wire" class="tool-btn flex flex-col items-center justify-center p-2 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-900 transition">
+              <svg class="w-6 h-6 mb-1" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="2" y1="12" x2="34" y2="12" />
+                <circle cx="6" cy="12" r="2.5" fill="currentColor" />
+                <circle cx="30" cy="12" r="2.5" fill="currentColor" />
+              </svg>
+              <span class="text-[11px] font-bold">Tel</span>
+            </button>
+
+            <button type="button" data-tool="resistor" class="tool-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-sky-400 transition">
+              <svg class="w-6 h-6 mb-1" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2,12 L8,12 L10,6 L14,18 L18,6 L22,18 L26,6 L28,12 L34,12" stroke-linejoin="round" />
+              </svg>
+              <span class="text-[11px] font-bold">Direnç</span>
+            </button>
+
+            <button type="button" data-tool="diode" class="tool-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-sky-400 transition">
+              <svg class="w-6 h-6 mb-1" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="2" y1="12" x2="12" y2="12" />
+                <polygon points="12,6 12,18 24,12" fill="currentColor" />
+                <line x1="24" y1="6" x2="24" y2="18" stroke-width="2.5" />
+                <line x1="24" y1="12" x2="34" y2="12" />
+              </svg>
+              <span class="text-[11px] font-bold">Diyot</span>
+            </button>
+
+            <button type="button" data-tool="capacitor" class="tool-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-sky-400 transition">
+              <svg class="w-6 h-6 mb-1" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="2" y1="12" x2="15" y2="12" />
+                <line x1="15" y1="4" x2="15" y2="20" />
+                <line x1="21" y1="4" x2="21" y2="20" />
+                <line x1="21" y1="12" x2="34" y2="12" />
+              </svg>
+              <span class="text-[11px] font-bold">Kondansatör</span>
+            </button>
+
+            <button type="button" data-tool="inductor" class="tool-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-sky-400 transition">
+              <svg class="w-6 h-6 mb-1" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M2,14 L7,14 A3.5,4.5 0 0,1 14,14 A3.5,4.5 0 0,1 21,14 A3.5,4.5 0 0,1 28,14 L34,14" />
+              </svg>
+              <span class="text-[11px] font-bold">Bobin</span>
+            </button>
+
+            <button type="button" data-tool="led" class="tool-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-sky-400 transition">
+              <svg class="w-6 h-6 mb-1" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="2" y1="14" x2="11" y2="14" />
+                <polygon points="11,8 11,20 22,14" fill="#10b981" stroke="#059669" />
+                <line x1="22" y1="8" x2="22" y2="20" stroke-width="2.3" />
+                <line x1="22" y1="14" x2="34" y2="14" />
+                <path d="M18,6 L22,2 M23,7 L27,3" stroke="#10b981" stroke-width="1.6" />
+              </svg>
+              <span class="text-[11px] font-bold">LED</span>
+            </button>
+
+            <button type="button" data-tool="switch" class="tool-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-sky-400 transition">
+              <svg class="w-6 h-6 mb-1" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <line x1="2" y1="15" x2="11" y2="15" />
+                <circle cx="12" cy="15" r="2" fill="currentColor" />
+                <line x1="13" y1="14" x2="24" y2="7" />
+                <circle cx="25" cy="15" r="2" fill="currentColor" />
+                <line x1="26" y1="15" x2="34" y2="15" />
+              </svg>
+              <span class="text-[11px] font-bold">Anahtar</span>
+            </button>
+
+            <button type="button" data-tool="eraser" class="tool-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 bg-white text-rose-700 hover:border-rose-400 transition">
+              <svg class="w-6 h-6 mb-1" viewBox="0 0 36 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M10,18 L20,6 L28,12 L18,20 L10,20 Z" />
+                <line x1="6" y1="20" x2="30" y2="20" />
+              </svg>
+              <span class="text-[11px] font-bold">Silgi</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Etkileşimli Test Senaryosu Kontrol Şeridi -->
+        <div class="bg-slate-900 text-white px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800">
+          <div class="flex items-center gap-2 text-xs">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="font-semibold text-slate-300">Canlı Simülasyon Testi:</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2" id="scenario-controls">
+            <!-- Dinamik problem test butonları buraya gelir -->
+          </div>
+        </div>
+
+        <!-- Koyu Mühendislik Devre Şeması Canvas (SVG) -->
+        <div class="bg-slate-950 p-2 sm:p-4">
+          <svg id="circuit-board" viewBox="0 0 860 440" class="w-full h-auto rounded-xl select-none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Devre Tahtası Noktalı Izgara -->
+              <pattern id="boardDots" width="24" height="24" patternUnits="userSpaceOnUse">
+                <circle cx="12" cy="12" r="1" fill="#334155" />
+              </pattern>
+              <!-- LED Parlama Gradyanı -->
+              <radialGradient id="ledRadialGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#34d399" stop-opacity="0.95" />
+                <stop offset="45%" stop-color="#10b981" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#10b981" stop-opacity="0" />
+              </radialGradient>
+              <radialGradient id="ledBurnGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#ef4444" stop-opacity="0.95" />
+                <stop offset="55%" stop-color="#f97316" stop-opacity="0.45" />
+                <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+
+            <!-- Arka Plan -->
+            <rect x="0" y="0" width="860" height="440" rx="12" fill="#090d16" />
+            <rect x="0" y="0" width="860" height="440" rx="12" fill="url(#boardDots)" />
+
+            <!-- Sol Güç Kaynağı Ünitesi ve Besleme Hatları -->
+            <g id="power-source-group">
+              <!-- Üst Besleme Hattı (+ / Faz) -->
+              <polyline id="source-top-wire" points="81,135 81,80 180,80" fill="none" stroke="#ef4444" stroke-width="3" />
+              <!-- Alt Dönüş Hattı (- / GND) -->
+              <polyline id="source-bot-wire" points="81,305 81,360 180,360" fill="none" stroke="#38bdf8" stroke-width="3" />
+
+              <!-- Kutup İşaretleri -->
+              <text id="source-top-pol" x="132" y="68" text-anchor="middle" font-size="13" font-weight="800" fill="#ef4444">+V</text>
+              <text id="source-bot-pol" x="132" y="382" text-anchor="middle" font-size="12" font-weight="800" fill="#38bdf8">GND (-)</text>
+
+              <!-- Kaynak Gövde Kutusu -->
+              <rect id="source-box-rect" x="24" y="135" width="114" height="170" rx="12" fill="#111827" stroke="#334155" stroke-width="2" />
+
+              <!-- Kaynak Başlığı -->
+              <text id="source-title-svg" x="81" y="160" text-anchor="middle" font-size="9.5" font-weight="800" fill="#94a3b8">
+                DC GÜÇ KAYNAĞI
+              </text>
+
+              <!-- Pil / AC Dalga Sembolü -->
+              <g id="source-dc-symbol">
+                <line x1="61" y1="202" x2="101" y2="202" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" />
+                <line x1="70" y1="214" x2="92" y2="214" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" />
+                <line x1="61" y1="226" x2="101" y2="226" stroke="#ef4444" stroke-width="3.5" stroke-linecap="round" />
+                <line x1="70" y1="238" x2="92" y2="238" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round" />
+              </g>
+              <g id="source-ac-symbol" class="hidden">
+                <circle cx="81" cy="220" r="22" fill="none" stroke="#38bdf8" stroke-width="2.2" />
+                <path d="M 67,220 Q 74,206 81,220 T 95,220" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round" />
+              </g>
+
+              <!-- Gerilim Değeri -->
+              <text id="source-value-svg" x="81" y="270" text-anchor="middle" font-size="14" font-weight="800" fill="#f8fafc">
+                9.0 V
+              </text>
+              <text id="source-status-svg" x="81" y="290" text-anchor="middle" font-size="9.5" font-weight="700" fill="#34d399">
+                AKTİF
+              </text>
+            </g>
+
+            <!-- Dinamik Yerleştirilen Eleman Yuvaları Katmanı -->
+            <g id="slots-layer"></g>
+
+            <!-- Bağlantı Düğümleri (Nodes) Katmanı -->
+            <g id="nodes-layer"></g>
+          </svg>
+        </div>
+
+        <!-- Seçili Eleman & Direnç Değeri Ayar Çubuğu (Component Inspector) -->
+        <div id="component-inspector" class="px-4 sm:px-6 py-3.5 bg-slate-50 border-t border-slate-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs text-slate-600">
+              <span class="font-bold text-slate-900">Eleman Ayarı:</span>
+              <span id="inspector-name">Düzenlemek için şemadaki bir direnç, kondansatör veya bobine tıklayın</span>
+            </div>
+            <span id="inspector-calc-badge" class="hidden text-[11px] font-mono font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-900"></span>
+          </div>
+          <div id="inspector-controls" class="flex flex-wrap items-center gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Sağ Kolon: 3B Gerçek Cihaz Simülasyonu, Doğrulama & Osiloskop (5 birim) -->
+      <div class="lg:col-span-5 space-y-6">
+
+        <!-- 3B Günlük Hayat Cihazı Önizleme Kartı -->
+        <div class="bg-slate-900 text-white rounded-2xl shadow-sm border border-slate-800 overflow-hidden">
+          <div class="px-4 py-3 bg-slate-950/70 border-b border-slate-800 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">3B Canlı Cihaz Karşılığı</span>
+              </div>
+              <h3 id="device-3d-title" class="text-sm font-extrabold text-white mt-0.5">
+                Kamp El Feneri (9V Pil Beslemeli)
+              </h3>
+            </div>
+            <button id="btn-reset-3d-cam" type="button"
+              class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700 transition">
+              ↻ Açıyı Sıfırla
+            </button>
+          </div>
+
+          <!-- Three.js 3D Viewport -->
+          <div id="device-3d-container" class="relative w-full h-60 sm:h-64 bg-slate-950">
+            <canvas id="device-3d-canvas"></canvas>
+            <!-- Sol Alt Canlı Cihaz Durumu Etiketi -->
+            <div class="absolute bottom-2.5 left-3 right-3 flex items-center justify-between pointer-events-none">
+              <span id="device-3d-status" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900/85 text-slate-200 border border-slate-700/80 backdrop-blur-sm">
+                Cihaz Durumu: Beklemede
+              </span>
+              <span class="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-900/75 text-slate-400 border border-slate-800">
+                🖱 Sürükleyerek Döndür
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Problem Çözüm Durumu Kartı -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+              Tasarım Kriterleri &amp; Doğrulama
+            </h3>
+            <span id="score-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">
+              0 / 3 Kriter
+            </span>
+          </div>
+
+          <ul id="criteria-list" class="space-y-2.5 text-xs">
+            <!-- JS ile doldurulur -->
+          </ul>
+
+          <!-- Başarı / Hata Mesaj Kutusu -->
+          <div id="feedback-banner" class="mt-4 rounded-xl p-3.5 text-xs leading-relaxed bg-slate-50 border border-slate-200 text-slate-700">
+            Devrenizi kurduktan sonra <strong>"Devreyi Test Et &amp; Kontrol Et"</strong> düğmesine basarak tüm çalışma koşullarını doğrulayın.
+          </div>
+        </div>
+
+        <!-- Canlı Multimetre ve Osiloskop Kartı -->
+        <div class="bg-slate-900 text-white rounded-2xl shadow-sm border border-slate-800 p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              Canlı Osiloskop &amp; Multimetre
+            </h3>
+            <span class="text-[11px] font-mono text-slate-400">CH1: Kaynak | CH2: LED</span>
+          </div>
+
+          <!-- Osiloskop Canvas -->
+          <div class="bg-slate-950 rounded-xl p-2.5 border border-slate-800 mb-4">
+            <canvas id="oscilloscope" class="w-full h-28 block"></canvas>
+            <div class="flex items-center justify-between text-[10px] font-mono mt-1.5 px-1">
+              <span class="text-sky-400">■ CH1: Giriş Gerilimi</span>
+              <span class="text-emerald-400">■ CH2: LED / Yük Gerilimi</span>
+            </div>
+          </div>
+
+          <!-- Dijital Multimetre Okumaları -->
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="bg-slate-800/80 rounded-xl p-2.5 border border-slate-700/60">
+              <div class="text-slate-400 mb-0.5">LED Akımı (I_LED)</div>
+              <div id="meter-current" class="text-sm font-bold text-emerald-400">0.0 mA</div>
+            </div>
+            <div class="bg-slate-800/80 rounded-xl p-2.5 border border-slate-700/60">
+              <div class="text-slate-400 mb-0.5">LED Gerilimi (V_LED)</div>
+              <div id="meter-vled" class="text-sm font-bold text-amber-400">0.00 V</div>
+            </div>
+            <div class="bg-slate-800/80 rounded-xl p-2.5 border border-slate-700/60 col-span-2">
+              <div class="text-slate-400 mb-0.5">Devre Analiz Durumu</div>
+              <div id="meter-status" class="text-xs font-bold text-sky-300">Devre açık / Akım akmıyor</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 3. ADIM: TEMEL ELEKTRONİK ELEMANLARI HIZLI BAŞVURU REHBERİ -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 space-y-5">
+      <div class="border-b border-slate-200 pb-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-sky-700">Ders Özeti</span>
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">
+          Devre Tasarımında Kullanılan Temel Elektronik Elemanları
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 text-xs">
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="font-extrabold text-slate-900 text-sm">1. Direnç (Resistor)</div>
+          <p class="text-slate-600 leading-relaxed">
+            Elektrik akımına karşı zorluk göstererek akımı sınırlar ve gerilim bölme yapar. LED'lerin aşırı akımdan yanmasını önler.
+          </p>
+          <div class="font-mono text-sky-800 bg-white px-2 py-1 rounded border border-slate-200">V = I · R &nbsp;(Ohm Yasası)</div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="font-extrabold text-slate-900 text-sm">2. Diyot (Diode)</div>
+          <p class="text-slate-600 leading-relaxed">
+            Akımı yalnızca <strong>Anot (+) &rarr; Katot (-)</strong> yönünde geçirir. Ters bağlantıya karşı koruma sağlar ve AC'yi DC'ye doğrultur.
+          </p>
+          <div class="font-mono text-sky-800 bg-white px-2 py-1 rounded border border-slate-200">V_eşik ≈ 0.7 V (Silisyum)</div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="font-extrabold text-slate-900 text-sm">3. Kondansatör (Capacitor)</div>
+          <p class="text-slate-600 leading-relaxed">
+            Enerjiyi elektrik alanında depolar (plakalarda zıt yükler birikir). Gerilim dalgalanmalarını (ripple) süzer ve güç kesildiğinde devreyi kısa süre besler.
+          </p>
+          <div class="font-mono text-sky-800 bg-white px-2 py-1 rounded border border-slate-200">Q = C · V &nbsp;|&nbsp; &tau; = R · C</div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="font-extrabold text-slate-900 text-sm">4. Bobin (Inductor)</div>
+          <p class="text-slate-600 leading-relaxed">
+            Enerjiyi manyetik alanda depolar. Ani akım değişimlerine ve yüksek frekanslı parazitlere karşı direnç (endüktif reaktans) gösterir.
+          </p>
+          <div class="font-mono text-sky-800 bg-white px-2 py-1 rounded border border-slate-200">V_L = L · (di/dt)</div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="font-extrabold text-slate-900 text-sm">5. LED (Işık Yayan Diyot)</div>
+          <p class="text-slate-600 leading-relaxed">
+            Doğru polarmada üzerinden akım geçtiğinde ışık yayan yarı iletken diyottur. Mutlaka seri bir ön direnç ile kullanılmalıdır.
+          </p>
+          <div class="font-mono text-sky-800 bg-white px-2 py-1 rounded border border-slate-200">V_f ≈ 2.0 V (kırmızı/sarı/yeşil; mavi-beyaz ≈ 3 V) &nbsp;|&nbsp; I ≈ 10–25 mA</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. GÜNLÜK HAYAT PROBLEM SENARYOLARI VERİTABANI
+    // =========================================================================
+    const PROBLEMS = [
+      {
+        id: 0,
+        tabLabel: "1. Kamp El Feneri (Pil Koruması)",
+        badge: "Görev 1 / 5 • Diyot & Ayarlanabilir Direnç",
+        sourceTag: "Cihaz: Kamp El Feneri (9V Pil)",
+        deviceTitle: "3B Kamp El Feneri (Ters Pil Korumalı)",
+        title: "Problem 1: Ters Pil Takıldığında Bozulmayan Kamp El Feneri",
+        desc: "Gece kamp yaparken karanlıkta el fenerinin 9V pilini sık sık ters takan kullanıcılar LED ampulü yakıyor. Ayrıca fenerin ne çok sönük kalması ne de aşırı akımdan ısınması için direnç değerini doğru ayarlamalısınız (9 V pil, 0,7 V diyot ve 2 V LED ile 10–25 mA için yaklaşık 250 Ω – 630 Ω arası). Hem ters pil koruması sağlayan hem de LED parlaklığını ideal akımda (10–25 mA) tutan devreyi kurun.",
+        hint: "Üst (+) hattan alt (-) GND hattına doğru seri bir Diyot (doğru yönde), akımı ve fener parlaklığını ayarlayan bir Direnç (örneğin 330 Ω) ve LED bağlayın. Direnç sürgüsünü kaydırarak 3B fenerin ışık şiddetini ve 'Pili Ters Çevir' testiyle koruma özelliğini deneyin!",
+        sourceType: "DC",
+        sourceVolts: 9.0,
+        criteria: [
+          { id: "c1", text: "Normal pil bağlantısında LED ideal akımla (10–25 mA) ışık vermeli" },
+          { id: "c2", text: "Ters akımı engelleyen koruma Diyodu devrede yer almalı" },
+          { id: "c3", text: "Pil ters çevrildiğinde LED ters gerilimden korunmalı" }
+        ],
+        exampleSlots: {
+          "H_0_0": { type: "diode", dir: 1, value: 0.7 },
+          "H_0_1": { type: "resistor", dir: 1, value: 330 },
+          "H_0_2": { type: "wire", dir: 1, value: 0 },
+          "V_0_3": { type: "led", dir: 1, value: 2.0 },
+          "V_1_3": { type: "wire", dir: 1, value: 0 },
+          "H_2_0": { type: "wire", dir: 1, value: 0 },
+          "H_2_1": { type: "wire", dir: 1, value: 0 },
+          "H_2_2": { type: "wire", dir: 1, value: 0 }
+        }
+      },
+      {
+        id: 1,
+        tabLabel: "2. Merdiven Gece Lambası (RC)",
+        badge: "Görev 2 / 5 • RC Zaman Sabiti (τ = R·C)",
+        sourceTag: "Cihaz: Akıllı Koridor Gece Lambası",
+        deviceTitle: "3B Koridor Gece Lambası (Yavaş Sönen)",
+        title: "Problem 2: Kapatıldıktan Sonra Yavaşça Sönen Koridor Gece Lambası",
+        desc: "Gece yatak odasına giderken koridor lambasının anahtarını söndürdüğünüzde ortamın bir anda zifiri karanlık olmasını istemiyorsunuz. Anahtarı söndürüp gücü kestiğinizde (devre açıldığında) kondansatörde depolanan enerjiyle yaklaşık 1–3 saniye boyunca yavaşça sönerek size yol gösteren RC gecikmeli gece lambası devresini tasarlayın.",
+        hint: "Girişe bir Anahtar ve kondansatörün kaynağa geri boşalmasını önleyen bir Diyot koyun. LED koluna PARALEL yüksek kapasiteli bir Kondansatör (2200 µF) ve seri bir Direnç (330 Ω – 560 Ω) bağlayın. Direnç değerini artırarak sönme süresinin nasıl uzadığını 3B odada izleyin!",
+        sourceType: "DC",
+        sourceVolts: 9.0,
+        criteria: [
+          { id: "c1", text: "Anahtar kapalı (devre iletimde) iken lamba 10–25 mA ile yanmalı" },
+          { id: "c2", text: "LED koluna paralel enerji depolayan Kondansatör bağlanmalı" },
+          { id: "c3", text: "Güç kesildiğinde kondansatör üzerinden lamba yavaşça sönmeli" }
+        ],
+        exampleSlots: {
+          "H_0_0": { type: "switch", dir: 1, value: 1, closed: true },
+          "H_0_1": { type: "diode", dir: 1, value: 0.7 },
+          "V_0_2": { type: "capacitor", dir: 1, value: 2200 },
+          "V_1_2": { type: "wire", dir: 1, value: 0 },
+          "H_0_2": { type: "resistor", dir: 1, value: 330 },
+          "V_0_3": { type: "led", dir: 1, value: 2.0 },
+          "V_1_3": { type: "wire", dir: 1, value: 0 },
+          "H_2_0": { type: "wire", dir: 1, value: 0 },
+          "H_2_1": { type: "wire", dir: 1, value: 0 },
+          "H_2_2": { type: "wire", dir: 1, value: 0 }
+        }
+      },
+      {
+        id: 2,
+        tabLabel: "3. Masa Lambası Adaptörü (AC-DC)",
+        badge: "Görev 3 / 5 • Doğrultma & Filtreleme",
+        sourceTag: "Cihaz: Priz Tipi LED Masa Lambası",
+        deviceTitle: "3B Çalışma Masası Lambası & AC Adaptör",
+        title: "Problem 3: Ev Prizinden (AC) Titreşimsiz Çalışan LED Masa Lambası",
+        desc: "Çalışma masanızdaki LED lamba duvar prizinden (trafo ile düşürülmüş, tepe değeri 12 V olan alternatif akım; yaklaşık 8,5 V RMS) besleniyor. Doğrudan AC ile beslenirse lamba göz yorucu şekilde kırpışır (flicker) ve ters gerilimden bozulur. AC'yi tek yönlü DC'ye dönüştüren ve filtreleyerek sabit ışık veren adaptör devresini kurun.",
+        hint: "12 V (tepe) AC girişine seri bir Diyot (doğrultucu), hemen ardından şaseye paralel bir Filtre Kondansatörü (2200 µF) ve LED akımını ayarlayan bir Direnç (470 Ω) bağlayın. Kondansatörü çıkarıp takarak 3B masa lambasındaki titreme farkını gözlemleyin!",
+        sourceType: "AC",
+        sourceVolts: 12.0,
+        criteria: [
+          { id: "c1", text: "AC negatif alternansını kesen seri Diyot bulunmalı" },
+          { id: "c2", text: "Gerilim dalgalanmasını süzen paralel Filtre Kondansatörü olmalı" },
+          { id: "c3", text: "Masa lambası kırpışmadan ve yanmadan sabit ışık vermeli" }
+        ],
+        exampleSlots: {
+          "H_0_0": { type: "diode", dir: 1, value: 0.7 },
+          "V_0_1": { type: "capacitor", dir: 1, value: 2200 },
+          "V_1_1": { type: "wire", dir: 1, value: 0 },
+          "H_0_1": { type: "resistor", dir: 1, value: 470 },
+          "H_0_2": { type: "wire", dir: 1, value: 0 },
+          "V_0_3": { type: "led", dir: 1, value: 2.0 },
+          "V_1_3": { type: "wire", dir: 1, value: 0 },
+          "H_2_0": { type: "wire", dir: 1, value: 0 },
+          "H_2_1": { type: "wire", dir: 1, value: 0 },
+          "H_2_2": { type: "wire", dir: 1, value: 0 }
+        }
+      },
+      {
+        id: 3,
+        tabLabel: "4. Araç Gösterge Paneli (LC Filtre)",
+        badge: "Görev 4 / 5 • Bobin & Kondansatör LC Filtre",
+        sourceTag: "Cihaz: Otomobil Gösterge & Şarj Modülü",
+        deviceTitle: "3B Otomobil Gösterge Paneli (Parazit Korumalı)",
+        title: "Problem 4: Araç Motoru Çalışırken Parazitten Etkilenmeyen Gösterge Paneli",
+        desc: "Otomobilinizin motoru çalışırken alternatör ve ateşleme sisteminden 12 V'luk (çalışırken yaklaşık 14 V) elektrik hattına parazitler biniyor; bu da gösterge paneli aydınlatmasında titreşime yol açıyor. (Simülasyonda parazit frekansı görselleştirme için yavaşlatılmıştır; gerçek araçta bobin µH–mH, parazit kHz–MHz mertebesindedir.) Bobin ve kondansatörden oluşan alçak geçiren LC filtre ile bu paraziti temizleyin.",
+        hint: "Besleme hattına seri bir Bobin (500 mH) yerleştirin; bobin çıkışından alt GND hattına paralel bir Kondansatör (470 µF) bağlayın ve seri Direnç (470 Ω) + LED ile gösterge ışığını tamamlayın.",
+        sourceType: "NOISY_DC",
+        sourceVolts: 12.0,
+        criteria: [
+          { id: "c1", text: "Yüksek frekanslı motor gürültüsünü engelleyen seri Bobin olmalı" },
+          { id: "c2", text: "Bobin çıkışında şaseye paralel Kondansatör bulunmalı" },
+          { id: "c3", text: "Gösterge LED'i parazitsiz ve kararlı parlaklıkta çalışmalı" }
+        ],
+        exampleSlots: {
+          "H_0_0": { type: "inductor", dir: 1, value: 500 },
+          "V_0_1": { type: "capacitor", dir: 1, value: 470 },
+          "V_1_1": { type: "wire", dir: 1, value: 0 },
+          "H_0_1": { type: "resistor", dir: 1, value: 470 },
+          "H_0_2": { type: "wire", dir: 1, value: 0 },
+          "V_0_3": { type: "led", dir: 1, value: 2.0 },
+          "V_1_3": { type: "wire", dir: 1, value: 0 },
+          "H_2_0": { type: "wire", dir: 1, value: 0 },
+          "H_2_1": { type: "wire", dir: 1, value: 0 },
+          "H_2_2": { type: "wire", dir: 1, value: 0 }
+        }
+      },
+      {
+        id: 4,
+        tabLabel: "5. Akıllı Kapı Kilidi (Ters EMK)",
+        badge: "Görev 5 / 5 • Elektromıknatıs & Flyback Diyot",
+        sourceTag: "Cihaz: Akıllı Apartman Kapı Otomatiği",
+        deviceTitle: "3B Elektromıknatıslı Akıllı Kapı Kilidi",
+        title: "Problem 5: Kapı Otomatiği Kapanırken Oluşan Ters EMK Darbesini Önleme",
+        desc: "Akıllı kapı kilidindeki elektromıknatıs bobininin akımı anahtarla kesildiğinde (devre açılır, kapı kilitlenir), bobinin manyetik alanı aniden çöker ve yüksek ters gerilim darbesi (V = -L·di/dt) üretir. Bu darbe kilit üzerindeki durum LED'ine ters yönde uygulanır ve LED'e zarar verir. Bobine ters paralel (Flyback) diyot bağlayarak darbeyi sönümleyin. (Not: flyback diyot kıvılcımı önler ama bobin akımı yavaş söneceği için kilit biraz geç bırakır.)",
+        hint: "Üst hatta bir Anahtar koyun. Dikey bir kola kilidin Bobinini (500 mH), yanındaki paralel dikey kola ise YUKARI yönlü (ters polarmalı) bir Diyot bağlayın. Son kola Direnç + LED ekleyip 'Anahtarı Aç' testiyle 3B kapı kilidinin kıvılcımsız kapanışını izleyin!",
+        sourceType: "DC",
+        sourceVolts: 9.0,
+        criteria: [
+          { id: "c1", text: "Anahtar ile kontrol edilen kapı kilidi Bobini bulunmalı" },
+          { id: "c2", text: "Bobine ters paralel bağlı koruma (Flyback) Diyodu bulunmalı" },
+          { id: "c3", text: "Anahtar açıldığında ters EMK darbesi durum LED'ine zarar vermemeli" }
+        ],
+        exampleSlots: {
+          "H_0_0": { type: "switch", dir: 1, value: 1, closed: true },
+          "H_0_1": { type: "wire", dir: 1, value: 0 },
+          "V_0_1": { type: "inductor", dir: 1, value: 500 },
+          "V_1_1": { type: "wire", dir: 1, value: 0 },
+          "V_0_2": { type: "diode", dir: -1, value: 0.7 },
+          "V_1_2": { type: "wire", dir: 1, value: 0 },
+          "H_0_2": { type: "resistor", dir: 1, value: 330 },
+          "V_0_3": { type: "led", dir: 1, value: 2.0 },
+          "V_1_3": { type: "wire", dir: 1, value: 0 },
+          "H_2_0": { type: "wire", dir: 1, value: 0 },
+          "H_2_1": { type: "wire", dir: 1, value: 0 },
+          "H_2_2": { type: "wire", dir: 1, value: 0 }
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 2. DEVRE TAHTASI IZGARASI TANIMLARI (3 SATIR x 5 SÜTUN DÜĞÜM)
+    // =========================================================================
+    // Zaman ölçeği: yalnızca AC/parazit yavaşlatılan görevlerde C ve L aynı oranda ölçeklenir
+    const C_SCALE = [1, 1, 28, 28, 1];
+    const L_SCALE = [1, 1, 1, 18, 18];
+    const ROWS = 3;
+    const COLS = 5;
+    const NODE_X = [180, 330, 480, 630, 780];
+    const NODE_Y = [80, 220, 360];
+
+    // Tüm yerleştirilebilir segmentleri oluştur (12 yatay + 8 dikey = 20 yuva)
+    const SLOTS = [];
+    // Yatay segmentler: H_r_c
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS - 1; c++) {
+        SLOTS.push({
+          id: `H_${r}_${c}`,
+          orientation: "H",
+          r1: r, c1: c,
+          r2: r, c2: c + 1,
+          x1: NODE_X[c], y1: NODE_Y[r],
+          x2: NODE_X[c + 1], y2: NODE_Y[r]
+        });
+      }
+    }
+    // Dikey segmentler: V_r_c (c=1..4 arası dikey kollar; c=0 güç kaynağı tarafı)
+    for (let r = 0; r < ROWS - 1; r++) {
+      for (let c = 1; c < COLS; c++) {
+        SLOTS.push({
+          id: `V_${r}_${c}`,
+          orientation: "V",
+          r1: r, c1: c,
+          r2: r + 1, c2: c,
+          x1: NODE_X[c], y1: NODE_Y[r],
+          x2: NODE_X[c], y2: NODE_Y[r + 1]
+        });
+      }
+    }
+
+    // =========================================================================
+    // 3. UYGULAMA DURUM DEĞİŞKENLERİ
+    // =========================================================================
+    let currentProblemIdx = 0;
+    let activeTool = "wire";
+    let selectedSlotId = null;
+    let boardState = {}; // slotId -> { type, dir, value, closed, vPrev, iPrev }
+
+    // Senaryo test bayrakları
+    let isPolarityReversed = false;
+    let isPowerCut = false;
+    let isNoiseActive = true;
+    let simTime = 0;
+
+    // Canlı telemetri değişkenleri
+    let latestLedCurrentMa = 0;
+    let latestLedVolts = 0;
+    let latestLedVoltsSigned = 0;
+    let latestSourceVolts = 9.0;
+    let latestNodeVoltages = new Array(ROWS * COLS).fill(0);
+    let latestBranchCurrents = {};
+    let ledBurned = false;
+    let ledReverseDamaged = false;
+    let peakDischargeCurrentMa = 0;
+    let peakInductiveSpikeVolts = 0;
+
+    // Osiloskop geçmiş tamponları
+    const SCOPE_SAMPLES = 160;
+    let ch1History = new Array(SCOPE_SAMPLES).fill(0);
+    let ch2History = new Array(SCOPE_SAMPLES).fill(0);
+
+    // =========================================================================
+    // 4. ELEKTRİK DEVRE ÇÖZÜCÜ (15 DÜĞÜMLÜ MODIFIED NODAL ANALYSIS - MNA)
+    // =========================================================================
+    function nodeIndex(r, c) {
+      return r * COLS + c;
+    }
+
+    function getInstantSourceVoltage(prob, t) {
+      if (isPowerCut) return 0;
+      const sign = isPolarityReversed ? -1 : 1;
+      if (prob.sourceType === "DC") {
+        return sign * prob.sourceVolts;
+      } else if (prob.sourceType === "AC") {
+        // 50 Hz temsili sinüs dalgası
+        return sign * prob.sourceVolts * Math.sin(t * 9.5);
+      } else if (prob.sourceType === "NOISY_DC") {
+        const ripple = isNoiseActive ? (2.6 * Math.sin(t * 48) + 1.4 * Math.cos(t * 83)) : 0;
+        return sign * (prob.sourceVolts + ripple);
+      }
+      return prob.sourceVolts;
+    }
+
+    // 15x15 Doğrusal Denklem Sistemi Çözücü (Gauss Eliminasyonu)
+    function solveLinearSystem(A, b) {
+      const n = b.length;
+      const M = A.map((row, i) => [...row, b[i]]);
+
+      for (let i = 0; i < n; i++) {
+        // Pivot seçimi
+        let maxRow = i;
+        for (let k = i + 1; k < n; k++) {
+          if (Math.abs(M[k][i]) > Math.abs(M[maxRow][i])) maxRow = k;
+        }
+        [M[i], M[maxRow]] = [M[maxRow], M[i]];
+
+        if (Math.abs(M[i][i]) < 1e-12) continue;
+
+        for (let k = i + 1; k < n; k++) {
+          const factor = M[k][i] / M[i][i];
+          for (let j = i; j <= n; j++) {
+            M[k][j] -= factor * M[i][j];
+          }
+        }
+      }
+
+      const x = new Array(n).fill(0);
+      for (let i = n - 1; i >= 0; i--) {
+        if (Math.abs(M[i][i]) < 1e-12) {
+          x[i] = 0;
+          continue;
+        }
+        let sum = M[i][n];
+        for (let j = i + 1; j < n; j++) {
+          sum -= M[i][j] * x[j];
+        }
+        x[i] = sum / M[i][i];
+      }
+      return x;
+    }
+
+    function stepCircuitPhysics(dt) {
+      const prob = PROBLEMS[currentProblemIdx];
+      const vSrc = getInstantSourceVoltage(prob, simTime);
+      latestSourceVolts = vSrc;
+
+      const N = ROWS * COLS;
+      const idxPos = nodeIndex(0, 0); // + Kaynak Düğümü
+      const idxGnd = nodeIndex(2, 0); // - GND Düğümü
+
+      let V = [...latestNodeVoltages];
+      V[idxPos] = vSrc;
+      V[idxGnd] = 0;
+
+      // Doğrusal olmayan elemanlar (Diyot ve LED) için 4 iterasyonlu Newton/parçalı doğrusal çözüm
+      for (let iter = 0; iter < 4; iter++) {
+        const G = Array.from({ length: N }, () => new Array(N).fill(0));
+        const I = new Array(N).fill(0);
+
+        // Her düğüme çok küçük sızıntı iletkenliği ekle (izole düğümlerde matris tekilliğini önler)
+        for (let i = 0; i < N; i++) {
+          G[i][i] += 1e-8;
+        }
+
+        for (const slot of SLOTS) {
+          const comp = boardState[slot.id];
+          if (!comp) continue;
+
+          const u = nodeIndex(slot.r1, slot.c1);
+          const v = nodeIndex(slot.r2, slot.c2);
+          const dir = comp.dir || 1;
+          // Yön +1 ise u -> v, -1 ise v -> u
+          const a = dir === 1 ? u : v;
+          const b = dir === 1 ? v : u;
+          const vDiff = V[a] - V[b];
+
+          let gEq = 0;
+          let iNorton = 0; // a'dan b'ye akan eşdeğer akım kaynağı
+
+          if (comp.type === "wire") {
+            gEq = 2.0; // 0.5 Ohm
+          } else if (comp.type === "switch") {
+            gEq = comp.closed ? 2.0 : 1e-7;
+          } else if (comp.type === "resistor") {
+            gEq = 1.0 / Math.max(1, comp.value || 330);
+          } else if (comp.type === "diode") {
+            const vf = 0.7;
+            if (vDiff > vf) {
+              gEq = 1.0 / 2.5;
+              iNorton = -vf * gEq; // I = gEq * (V_a - V_b - vf)
+            } else {
+              gEq = 1e-7;
+            }
+          } else if (comp.type === "led") {
+            const vf = 2.0;
+            if (vDiff > vf) {
+              gEq = 1.0 / 6.0;
+              iNorton = -vf * gEq;
+            } else {
+              gEq = 1e-7;
+            }
+          } else if (comp.type === "capacitor") {
+            // C değeri mikrofarad (µF) cinsinden; görsel simülasyon zaman ölçeğiyle ölçekli
+            const cFarad = ((comp.value || 470) * 1e-6) * C_SCALE[currentProblemIdx];
+            const vPrev = comp.vPrev || 0;
+            gEq = cFarad / dt;
+            // I_ab = gEq * (V_a - V_b - vPrev)
+            iNorton = -gEq * vPrev;
+          } else if (comp.type === "inductor") {
+            // L değeri milihenry (mH) cinsinden
+            const lHenry = ((comp.value || 100) * 1e-3) * L_SCALE[currentProblemIdx];
+            const rSeries = 20.0; // gerçekçi bobin DC direnci
+            const iPrev = comp.iPrev || 0;
+            const rTotal = rSeries + lHenry / dt;
+            gEq = 1.0 / rTotal;
+            // I_ab = gEq * (V_a - V_b) + iPrev * (lHenry / dt) * gEq
+            iNorton = iPrev * (lHenry / dt) * gEq;
+          }
+
+          // Damga (Stamp) matrisine ekle
+          G[a][a] += gEq;
+          G[b][b] += gEq;
+          G[a][b] -= gEq;
+          G[b][a] -= gEq;
+
+          I[a] -= iNorton;
+          I[b] += iNorton;
+        }
+
+        // Sabit gerilim kaynaklarını (Dirichlet sınır koşulu) uygula
+        for (let j = 0; j < N; j++) {
+          G[idxPos][j] = 0;
+          G[idxGnd][j] = 0;
+        }
+        G[idxPos][idxPos] = 1;
+        I[idxPos] = vSrc;
+
+        G[idxGnd][idxGnd] = 1;
+        I[idxGnd] = 0;
+
+        V = solveLinearSystem(G, I);
+      }
+
+      latestNodeVoltages = V;
+
+      // Dinamik elemanların (Kondansatör & Bobin) durumlarını ve dal akımlarını güncelle
+      let ledCurrentSum = 0;
+      let ledVoltageMax = 0;
+      let foundLed = false;
+      let ledSignedLocal = 0;
+
+      for (const slot of SLOTS) {
+        const comp = boardState[slot.id];
+        if (!comp) {
+          latestBranchCurrents[slot.id] = 0;
+          continue;
+        }
+
+        const u = nodeIndex(slot.r1, slot.c1);
+        const v = nodeIndex(slot.r2, slot.c2);
+        const dir = comp.dir || 1;
+        const a = dir === 1 ? u : v;
+        const b = dir === 1 ? v : u;
+        const vDiff = V[a] - V[b];
+        let iBranch = 0; // u -> v yönünde amper
+
+        if (comp.type === "wire") {
+          iBranch = (V[u] - V[v]) * 2.0;
+        } else if (comp.type === "switch") {
+          iBranch = (V[u] - V[v]) * (comp.closed ? 2.0 : 1e-7);
+        } else if (comp.type === "resistor") {
+          iBranch = (V[u] - V[v]) / Math.max(1, comp.value || 330);
+        } else if (comp.type === "diode") {
+          const iFwd = vDiff > 0.7 ? (vDiff - 0.7) / 2.5 : (vDiff * 1e-7);
+          iBranch = dir * iFwd;
+        } else if (comp.type === "led") {
+          foundLed = true;
+          ledSignedLocal = vDiff;
+          const iFwd = vDiff > 2.0 ? (vDiff - 2.0) / 6.0 : (vDiff * 1e-7);
+          iBranch = dir * iFwd;
+          const ma = Math.max(0, iFwd * 1000);
+          ledCurrentSum += ma;
+          ledVoltageMax = Math.max(ledVoltageMax, vDiff);
+
+          if (ma > 30) {
+            ledBurned = true;
+          }
+          if (vDiff < -5.5) {
+            ledReverseDamaged = true;
+          }
+        } else if (comp.type === "capacitor") {
+          const cFarad = ((comp.value || 470) * 1e-6) * C_SCALE[currentProblemIdx];
+          const vPrev = comp.vPrev || 0;
+          const iFwd = (cFarad / dt) * (vDiff - vPrev);
+          comp.vPrev = vDiff;
+          iBranch = dir * iFwd;
+        } else if (comp.type === "inductor") {
+          const lHenry = ((comp.value || 100) * 1e-3) * L_SCALE[currentProblemIdx];
+          const rSeries = 20.0; // gerçekçi bobin DC direnci
+          const iPrev = comp.iPrev || 0;
+          const rTotal = rSeries + lHenry / dt;
+          const iFwd = (vDiff + iPrev * (lHenry / dt)) / rTotal;
+          comp.iPrev = iFwd;
+          iBranch = dir * iFwd;
+
+          if (Math.abs(vDiff) > peakInductiveSpikeVolts) {
+            peakInductiveSpikeVolts = Math.abs(vDiff);
+          }
+        }
+
+        latestBranchCurrents[slot.id] = iBranch;
+      }
+
+      latestLedCurrentMa = foundLed ? ledCurrentSum : 0;
+      latestLedVolts = foundLed ? ledVoltageMax : 0;
+      latestLedVoltsSigned = foundLed ? ledSignedLocal : 0;
+
+      if (isPowerCut && latestLedCurrentMa > peakDischargeCurrentMa) {
+        peakDischargeCurrentMa = latestLedCurrentMa;
+      }
+    }
+
+    // =========================================================================
+    // 5. DEVRE ŞEMASI SVG RENDER MOTORU
+    // =========================================================================
+
+    /*TEST_BEGIN*/
+    function snapshotState() {
+      return {
+        board: JSON.parse(JSON.stringify(boardState)), V: [...latestNodeVoltages], t: simTime,
+        pr: isPolarityReversed, pc: isPowerCut, na: isNoiseActive, lb: ledBurned, lr: ledReverseDamaged,
+        pd: peakDischargeCurrentMa, ps: peakInductiveSpikeVolts, lc: latestLedCurrentMa, lv: latestLedVolts,
+        ls: latestLedVoltsSigned, sv: latestSourceVolts, bc: { ...latestBranchCurrents }
+      };
+    }
+    function restoreState(o) {
+      boardState = o.board; latestNodeVoltages = o.V; simTime = o.t;
+      isPolarityReversed = o.pr; isPowerCut = o.pc; isNoiseActive = o.na; ledBurned = o.lb; ledReverseDamaged = o.lr;
+      peakDischargeCurrentMa = o.pd; peakInductiveSpikeVolts = o.ps; latestLedCurrentMa = o.lc; latestLedVolts = o.lv;
+      latestLedVoltsSigned = o.ls; latestSourceVolts = o.sv; latestBranchCurrents = o.bc;
+    }
+    function runSteps(n, dt, cb) {
+      for (let i = 0; i < n; i++) { simTime += dt; stepCircuitPhysics(dt); if (cb) cb(); }
+    }
+    function nodeClasses() {
+      const p = Array.from({ length: ROWS * COLS }, (_, i) => i);
+      const find = x => (p[x] === x ? x : (p[x] = find(p[x])));
+      for (const sl of SLOTS) {
+        const c = boardState[sl.id];
+        if (c && (c.type === "wire" || (c.type === "switch" && c.closed))) p[find(nodeIndex(sl.r1, sl.c1))] = find(nodeIndex(sl.r2, sl.c2));
+      }
+      return find;
+    }
+    function compSlots(type) { return SLOTS.filter(sl => boardState[sl.id] && boardState[sl.id].type === type); }
+    function statsOf(arr) {
+      const mean = arr.reduce((a, b) => a + b, 0) / Math.max(1, arr.length);
+      return { mean, min: Math.min(...arr), max: Math.max(...arr) };
+    }
+    // Devreyi kopya durum üzerinde, probleme özgü senaryolarla gerçekten çalıştırır; kullanıcının canlı durumunu bozmaz.
+    function runDesignTest(prob) {
+      const snap = snapshotState();
+      const R = {};
+      const dt0 = 0.016 / 6;
+      try {
+        Object.values(boardState).forEach(c => { if (c.type === "switch") c.closed = true; c.vPrev = 0; c.iPrev = 0; });
+        latestNodeVoltages = new Array(ROWS * COLS).fill(0);
+        simTime = 0; isPolarityReversed = false; isPowerCut = false; isNoiseActive = true;
+        ledBurned = false; ledReverseDamaged = false; peakDischargeCurrentMa = 0; peakInductiveSpikeVolts = 0;
+        const warm = [100, 300, 750, 1500, 200][prob.id];
+        runSteps(warm, prob.id === 1 || prob.id === 4 ? 0.01 : 0.02);
+        const iArr = [], capV = [], dI = [];
+        const measure = prob.id === 2 || prob.id === 3 ? 750 : 150;
+        runSteps(measure, dt0, () => {
+          iArr.push(latestLedCurrentMa);
+          let mx = 0; compSlots("diode").forEach(sl => { mx = Math.max(mx, Math.abs(latestBranchCurrents[sl.id] || 0) * 1000); });
+          dI.push(mx);
+          let cv = 0; compSlots("capacitor").forEach(sl => { cv = Math.max(cv, Math.abs(boardState[sl.id].vPrev || 0)); });
+          capV.push(cv);
+        });
+        R.normal = statsOf(iArr); R.diodeMaxMa = Math.max(...dI); R.capV = statsOf(capV).mean;
+        R.burnedNormal = ledBurned;
+        R.ripple = R.normal.mean > 0.5 ? (R.normal.max - R.normal.min) / R.normal.mean : 1;
+        const Vn = [...latestNodeVoltages];
+
+        if (prob.id === 0) {
+          ledBurned = false; ledReverseDamaged = false; isPolarityReversed = true;
+          runSteps(150, dt0); R.revDamaged = ledReverseDamaged || ledBurned;
+        } else if (prob.id === 1) {
+          isPowerCut = true; peakDischargeCurrentMa = 0; let tOn = 0, peak = 0;
+          runSteps(3000, 0.01, () => { if (latestLedCurrentMa > 1) tOn += 0.01; peak = Math.max(peak, latestLedCurrentMa); });
+          R.tOn = tOn; R.peakCut = peak;
+        } else if (prob.id === 4) {
+          const inds = compSlots("inductor");
+          if (inds.length) {
+            const sl = inds[0], c = boardState[sl.id];
+            const u = nodeIndex(sl.r1, sl.c1), v = nodeIndex(sl.r2, sl.c2);
+            const find = nodeClasses();
+            const hi = Vn[u] >= Vn[v] ? u : v, lo = hi === u ? v : u;
+            R.flyback = compSlots("diode").some(d => {
+              const dc = boardState[d.id], du = nodeIndex(d.r1, d.c1), dv = nodeIndex(d.r2, d.c2);
+              const an = dc.dir === 1 ? du : dv, ca = dc.dir === 1 ? dv : du;
+              return find(hi) !== find(lo) && find(an) === find(lo) && find(ca) === find(hi);
+            });
+          }
+          ledBurned = false; ledReverseDamaged = false;
+          const sw = Object.values(boardState).filter(c => c.type === "switch");
+          if (sw.length) sw.forEach(c => c.closed = false); else isPowerCut = true;
+          runSteps(30, dt0); runSteps(300, 0.01);
+          R.spikeDamaged = ledReverseDamaged || ledBurned;
+        }
+        R.burned = R.burnedNormal || ledBurned;
+        R.reverseDamaged = ledReverseDamaged;
+      } finally { restoreState(snap); }
+      return R;
+    }
+    /*TEST_END*/
+
+    const slotsLayer = document.getElementById("slots-layer");
+    const nodesLayer = document.getElementById("nodes-layer");
+
+    function estLedMa(R) {
+      const hasD = Object.values(boardState).some(c => c.type === "diode");
+      const v = PROBLEMS[currentProblemIdx].sourceVolts - 2.0 - (hasD ? 0.7 : 0);
+      return Math.max(0, (v / Math.max(1, R)) * 1000);
+    }
+
+    function formatCompValue(comp) {
+      if (!comp) return "";
+      if (comp.type === "resistor") {
+        return comp.value >= 1000 ? `${comp.value / 1000} kΩ` : `${comp.value} Ω`;
+      }
+      if (comp.type === "capacitor") {
+        return `${comp.value} µF`;
+      }
+      if (comp.type === "inductor") {
+        return `${comp.value} mH`;
+      }
+      if (comp.type === "diode") {
+        return "1N4007";
+      }
+      if (comp.type === "led") {
+        return "LED";
+      }
+      if (comp.type === "switch") {
+        return comp.closed ? "KAPALI (ON)" : "AÇIK (OFF)";
+      }
+      return "";
+    }
+
+    function renderSchematic() {
+      slotsLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+
+      // 1. Önce tüm slotları çiz
+      for (const slot of SLOTS) {
+        const comp = boardState[slot.id];
+        const mx = (slot.x1 + slot.x2) / 2;
+        const my = (slot.y1 + slot.y2) / 2;
+        const isH = slot.orientation === "H";
+        const isSelected = selectedSlotId === slot.id;
+
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("class", `slot-hit ${isSelected ? "slot-selected" : ""}`);
+        g.dataset.slotId = slot.id;
+
+        // Tıklama alanı (Dokunmatik dostu geniş dikdörtgen)
+        const hitRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        if (isH) {
+          hitRect.setAttribute("x", slot.x1 + 14);
+          hitRect.setAttribute("y", slot.y1 - 26);
+          hitRect.setAttribute("width", slot.x2 - slot.x1 - 28);
+          hitRect.setAttribute("height", 52);
+        } else {
+          hitRect.setAttribute("x", slot.x1 - 28);
+          hitRect.setAttribute("y", slot.y1 + 14);
+          hitRect.setAttribute("width", 56);
+          hitRect.setAttribute("height", slot.y2 - slot.y1 - 28);
+        }
+        hitRect.setAttribute("rx", "8");
+        hitRect.setAttribute("fill", "transparent");
+        g.appendChild(hitRect);
+
+        // Seçim Vurgu Halkası
+        const selRect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        selRect.setAttribute("class", "slot-selection-ring");
+        selRect.setAttribute("x", mx - 38);
+        selRect.setAttribute("y", my - 24);
+        selRect.setAttribute("width", 76);
+        selRect.setAttribute("height", 48);
+        selRect.setAttribute("rx", "10");
+        selRect.setAttribute("fill", "rgba(56, 189, 248, 0.12)");
+        selRect.setAttribute("stroke", "#38bdf8");
+        selRect.setAttribute("stroke-width", "1.5");
+        selRect.setAttribute("opacity", isSelected ? "1" : "0");
+        g.appendChild(selRect);
+
+        if (!comp) {
+          // Boş yuva kesikli kılavuz çizgisi
+          const guide = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          guide.setAttribute("class", "slot-guide");
+          guide.setAttribute("x1", isH ? slot.x1 + 14 : slot.x1);
+          guide.setAttribute("y1", isH ? slot.y1 : slot.y1 + 14);
+          guide.setAttribute("x2", isH ? slot.x2 - 14 : slot.x2);
+          guide.setAttribute("y2", isH ? slot.y2 : slot.y2 - 14);
+          guide.setAttribute("stroke", "#334155");
+          guide.setAttribute("stroke-width", "2");
+          guide.setAttribute("stroke-dasharray", "5 5");
+          guide.setAttribute("stroke-opacity", "0.65");
+          g.appendChild(guide);
+        } else {
+          // Yerleştirilmiş Eleman Sembolünü Çiz
+          drawComponentSymbol(g, slot, comp, mx, my);
+        }
+
+        g.addEventListener("click", () => handleSlotClick(slot.id));
+        slotsLayer.appendChild(g);
+      }
+
+      // 2. Bağlantı düğümlerini (Nodes) çiz
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cx = NODE_X[c];
+          const cy = NODE_Y[r];
+          const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          circle.setAttribute("cx", cx);
+          circle.setAttribute("cy", cy);
+          circle.setAttribute("r", "5.5");
+          circle.setAttribute("fill", r === 0 && c === 0 ? "#ef4444" : (r === 2 && c === 0 ? "#38bdf8" : "#94a3b8"));
+          circle.setAttribute("stroke", "#090d16");
+          circle.setAttribute("stroke-width", "2");
+          nodesLayer.appendChild(circle);
+        }
+      }
+    }
+
+    function drawComponentSymbol(parentG, slot, comp, mx, my) {
+      const isH = slot.orientation === "H";
+      const dir = comp.dir || 1;
+      const baseAngle = isH ? 0 : 90;
+      const polAngle = (comp.type === "diode" || comp.type === "led") && dir === -1 ? baseAngle + 180 : baseAngle;
+
+      // Ana bağlantı uçları (Sol/Sağ veya Üst/Alt)
+      const leadLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      leadLine.setAttribute("x1", slot.x1);
+      leadLine.setAttribute("y1", slot.y1);
+      leadLine.setAttribute("x2", slot.x2);
+      leadLine.setAttribute("y2", slot.y2);
+      leadLine.setAttribute("stroke", "#94a3b8");
+      leadLine.setAttribute("stroke-width", "2.5");
+
+      // Akım animasyon katmanı (dinamik güncellenir)
+      const flowLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      flowLine.setAttribute("id", `flow_${slot.id}`);
+      flowLine.setAttribute("x1", slot.x1);
+      flowLine.setAttribute("y1", slot.y1);
+      flowLine.setAttribute("x2", slot.x2);
+      flowLine.setAttribute("y2", slot.y2);
+      flowLine.setAttribute("stroke", "#38bdf8");
+      flowLine.setAttribute("stroke-width", "3");
+      flowLine.setAttribute("opacity", "0");
+
+      if (comp.type === "wire") {
+        leadLine.setAttribute("stroke", "#cbd5e1");
+        leadLine.setAttribute("stroke-width", "3");
+        parentG.appendChild(leadLine);
+        parentG.appendChild(flowLine);
+        return;
+      }
+
+      // Orta gövdeyi temizleyen arka plan kutusu
+      const symGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      symGroup.setAttribute("transform", `translate(${mx}, ${my}) rotate(${polAngle})`);
+
+      // Uç çizgileri
+      const l1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      l1.setAttribute("x1", "-75"); l1.setAttribute("y1", "0");
+      l1.setAttribute("x2", "-24"); l1.setAttribute("y2", "0");
+      l1.setAttribute("stroke", "#cbd5e1"); l1.setAttribute("stroke-width", "2.5");
+      symGroup.appendChild(l1);
+
+      const l2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      l2.setAttribute("x1", "24"); l2.setAttribute("y1", "0");
+      l2.setAttribute("x2", "75"); l2.setAttribute("y2", "0");
+      l2.setAttribute("stroke", "#cbd5e1"); l2.setAttribute("stroke-width", "2.5");
+      symGroup.appendChild(l2);
+
+      if (comp.type === "resistor") {
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", "M -24,0 L -19,-10 L -11,10 L -3,-10 L 5,10 L 13,-10 L 21,10 L 24,0");
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", "#fbbf24");
+        path.setAttribute("stroke-width", "2.6");
+        path.setAttribute("stroke-linejoin", "round");
+        symGroup.appendChild(path);
+      } else if (comp.type === "diode") {
+        const tri = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        tri.setAttribute("points", "-14,-12 -14,12 12,0");
+        tri.setAttribute("fill", "#38bdf8");
+        tri.setAttribute("stroke", "#bae6fd");
+        tri.setAttribute("stroke-width", "1.5");
+        symGroup.appendChild(tri);
+
+        const bar = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        bar.setAttribute("x1", "13"); bar.setAttribute("y1", "-12");
+        bar.setAttribute("x2", "13"); bar.setAttribute("y2", "12");
+        bar.setAttribute("stroke", "#f8fafc");
+        bar.setAttribute("stroke-width", "3.2");
+        symGroup.appendChild(bar);
+      } else if (comp.type === "capacitor") {
+        // Uçları plakalara kadar uzat
+        l1.setAttribute("x2", "-6");
+        l2.setAttribute("x1", "6");
+
+        const p1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        p1.setAttribute("x1", "-6"); p1.setAttribute("y1", "-15");
+        p1.setAttribute("x2", "-6"); p1.setAttribute("y2", "15");
+        p1.setAttribute("stroke", "#a78bfa");
+        p1.setAttribute("stroke-width", "3.5");
+        symGroup.appendChild(p1);
+
+        const p2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        p2.setAttribute("x1", "6"); p2.setAttribute("y1", "-15");
+        p2.setAttribute("x2", "6"); p2.setAttribute("y2", "15");
+        p2.setAttribute("stroke", "#a78bfa");
+        p2.setAttribute("stroke-width", "3.5");
+        symGroup.appendChild(p2);
+      } else if (comp.type === "inductor") {
+        const coil = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        coil.setAttribute("d", "M -24,0 A 6,8 0 0,1 -12,0 A 6,8 0 0,1 0,0 A 6,8 0 0,1 12,0 A 6,8 0 0,1 24,0");
+        coil.setAttribute("fill", "none");
+        coil.setAttribute("stroke", "#fb923c");
+        coil.setAttribute("stroke-width", "2.8");
+        symGroup.appendChild(coil);
+      } else if (comp.type === "led") {
+        // LED Parlama Halesi
+        const glow = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        glow.setAttribute("id", `led_glow_${slot.id}`);
+        glow.setAttribute("class", "led-glow");
+        glow.setAttribute("cx", "0");
+        glow.setAttribute("cy", "0");
+        glow.setAttribute("r", "28");
+        glow.setAttribute("fill", "url(#ledRadialGlow)");
+        glow.setAttribute("opacity", "0");
+        symGroup.appendChild(glow);
+
+        const tri = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        tri.setAttribute("points", "-13,-11 -13,11 11,0");
+        tri.setAttribute("fill", "#10b981");
+        tri.setAttribute("stroke", "#a7f3d0");
+        tri.setAttribute("stroke-width", "1.5");
+        symGroup.appendChild(tri);
+
+        const bar = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        bar.setAttribute("x1", "12"); bar.setAttribute("y1", "-11");
+        bar.setAttribute("x2", "12"); bar.setAttribute("y2", "11");
+        bar.setAttribute("stroke", "#f8fafc");
+        bar.setAttribute("stroke-width", "3");
+        symGroup.appendChild(bar);
+
+        // Işık okları
+        const rays = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        rays.setAttribute("d", "M -2,-15 L 5,-23 M 6,-13 L 13,-21");
+        rays.setAttribute("stroke", "#34d399");
+        rays.setAttribute("stroke-width", "2");
+        rays.setAttribute("stroke-linecap", "round");
+        symGroup.appendChild(rays);
+      } else if (comp.type === "switch") {
+        l1.setAttribute("x2", "-16");
+        l2.setAttribute("x1", "16");
+
+        const c1 = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c1.setAttribute("cx", "-16"); c1.setAttribute("cy", "0"); c1.setAttribute("r", "3.5");
+        c1.setAttribute("fill", "#f8fafc");
+        symGroup.appendChild(c1);
+
+        const c2 = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        c2.setAttribute("cx", "16"); c2.setAttribute("cy", "0"); c2.setAttribute("r", "3.5");
+        c2.setAttribute("fill", "#f8fafc");
+        symGroup.appendChild(c2);
+
+        const blade = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        blade.setAttribute("x1", "-16"); blade.setAttribute("y1", "0");
+        blade.setAttribute("x2", comp.closed ? "16" : "13");
+        blade.setAttribute("y2", comp.closed ? "0" : "-15");
+        blade.setAttribute("stroke", comp.closed ? "#34d399" : "#f43f5e");
+        blade.setAttribute("stroke-width", "3");
+        blade.setAttribute("stroke-linecap", "round");
+        symGroup.appendChild(blade);
+      }
+
+      parentG.appendChild(flowLine);
+      parentG.appendChild(symGroup);
+
+      // Değer Etiketi (Döndürmeden okunabilir kalması için dışarıda)
+      const label = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      label.setAttribute("x", isH ? mx : mx + 22);
+      label.setAttribute("y", isH ? my - 18 : my + 4);
+      label.setAttribute("text-anchor", isH ? "middle" : "start");
+      label.setAttribute("font-size", "10.5");
+      label.setAttribute("font-weight", "700");
+      label.setAttribute("fill", "#e2e8f0");
+      label.textContent = formatCompValue(comp);
+      parentG.appendChild(label);
+    }
+
+    // =========================================================================
+    // 6. KULLANICI ETKİLEŞİMLERİ (ELEMAN YERLEŞTİRME, DÜZENLEME, TESTLER)
+    // =========================================================================
+    function showToast(msg, isSuccess = true) {
+      const toast = document.getElementById("toast");
+      const dot = document.getElementById("toast-dot");
+      document.getElementById("toast-message").textContent = msg;
+      dot.className = `w-2.5 h-2.5 rounded-full ${isSuccess ? "bg-emerald-400" : "bg-amber-400"}`;
+      toast.classList.remove("hidden");
+      requestAnimationFrame(() => toast.classList.remove("translate-y-2", "opacity-0"));
+      setTimeout(() => {
+        toast.classList.add("translate-y-2", "opacity-0");
+        setTimeout(() => toast.classList.add("hidden"), 300);
+      }, 2800);
+    }
+
+    // Bileşen çantası seçimi
+    document.querySelectorAll(".tool-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeTool = btn.dataset.tool;
+        document.querySelectorAll(".tool-btn").forEach(b => {
+          if (b.dataset.tool === activeTool) {
+            b.className = "tool-btn flex flex-col items-center justify-center p-2 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-900 transition";
+          } else {
+            b.className = "tool-btn flex flex-col items-center justify-center p-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:border-sky-400 transition";
+          }
+        });
+      });
+    });
+
+    function handleSlotClick(slotId) {
+      selectedSlotId = slotId;
+      const existing = boardState[slotId];
+
+      if (activeTool === "eraser") {
+        delete boardState[slotId];
+        selectedSlotId = null;
+      } else if (existing && existing.type === "switch" && activeTool === "switch") {
+        // Anahtara tekrar tıklanınca aç/kapa yap
+        existing.closed = !existing.closed;
+      } else if (!existing || existing.type !== activeTool) {
+        // Yeni eleman yerleştir
+        const defaultValues = {
+          wire: 0,
+          resistor: 330,
+          diode: 0.7,
+          capacitor: 470,
+          inductor: 100,
+          led: 2.0,
+          switch: 1
+        };
+        boardState[slotId] = {
+          type: activeTool,
+          dir: 1,
+          value: defaultValues[activeTool] ?? 0,
+          closed: true,
+          vPrev: 0,
+          iPrev: 0
+        };
+        ledBurned = false;
+        ledReverseDamaged = false;
+      } else if (existing && (existing.type === "diode" || existing.type === "led")) {
+        // Aynı yönlü elemana tekrar tıklanırsa yönünü çevir
+        existing.dir = existing.dir === 1 ? -1 : 1;
+      }
+
+      renderSchematic();
+      updateInspector();
+    }
+
+    function updateInspector() {
+      const nameEl = document.getElementById("inspector-name");
+      const ctrlEl = document.getElementById("inspector-controls");
+      const calcBadge = document.getElementById("inspector-calc-badge");
+      ctrlEl.innerHTML = "";
+      calcBadge.classList.add("hidden");
+
+      // Eğer doğrudan bir eleman seçili değilse ama tahtada direnç varsa otomatik onu göster
+      let targetSlotId = selectedSlotId;
+      if (!targetSlotId || !boardState[targetSlotId]) {
+        const resEntry = Object.entries(boardState).find(([, c]) => c.type === "resistor");
+        if (resEntry) {
+          targetSlotId = resEntry[0];
+          selectedSlotId = targetSlotId;
+        }
+      }
+
+      if (!targetSlotId || !boardState[targetSlotId]) {
+        nameEl.textContent = "Düzenlemek için şemadaki bir direnç, kondansatör veya bobine tıklayın";
+        return;
+      }
+
+      const comp = boardState[targetSlotId];
+      const names = {
+        wire: "İletken Bağlantı Teli",
+        resistor: "Ayarlanabilir Direnç (R)",
+        diode: "Silisyum Diyot (1N4007)",
+        capacitor: "Elektrolitik Kondansatör (C)",
+        inductor: "Endüktans Bobini (L)",
+        led: "LED Gösterge / Lamba",
+        switch: "Mekanik Devre Anahtarı"
+      };
+      nameEl.textContent = `${names[comp.type]} [${targetSlotId}]`;
+
+      if (comp.type === "resistor") {
+        // Anlık Ohm Yasası bilgisi rozeti
+        const approxMa = estLedMa(comp.value);
+        calcBadge.textContent = `R = ${comp.value >= 1000 ? (comp.value / 1000).toFixed(2) + " kΩ" : comp.value + " Ω"}  |  Tahmini I ≈ ${approxMa.toFixed(1)} mA`;
+        calcBadge.classList.remove("hidden");
+
+        // Sürekli Direnç Değer Sürgüsü (47 Ω - 3300 Ω)
+        const sliderWrap = document.createElement("div");
+        sliderWrap.className = "flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-amber-300 shadow-xs";
+
+        const lbl = document.createElement("span");
+        lbl.className = "text-xs font-bold text-amber-800 whitespace-nowrap";
+        lbl.textContent = "Direnç (R):";
+
+        const slider = document.createElement("input");
+        slider.type = "range";
+        slider.min = "47";
+        slider.max = "3300";
+        slider.step = "1";
+        slider.value = Math.min(3300, Math.max(47, comp.value));
+        slider.className = "comp-slider w-28 sm:w-36";
+
+        const valTag = document.createElement("span");
+        valTag.className = "text-xs font-mono font-bold text-slate-900 w-16 text-right";
+        valTag.textContent = comp.value >= 1000 ? `${(comp.value / 1000).toFixed(2)}kΩ` : `${comp.value}Ω`;
+
+        slider.oninput = () => {
+          comp.value = parseInt(slider.value, 10);
+          valTag.textContent = comp.value >= 1000 ? `${(comp.value / 1000).toFixed(2)}kΩ` : `${comp.value}Ω`;
+          const estMa = estLedMa(comp.value);
+          calcBadge.textContent = `R = ${comp.value >= 1000 ? (comp.value / 1000).toFixed(2) + " kΩ" : comp.value + " Ω"}  |  Tahmini I ≈ ${estMa.toFixed(1)} mA`;
+          if (comp.value >= 220) ledBurned = false;
+          renderSchematic();
+        };
+
+        sliderWrap.appendChild(lbl);
+        sliderWrap.appendChild(slider);
+        sliderWrap.appendChild(valTag);
+        ctrlEl.appendChild(sliderWrap);
+
+        // Standart E12 Hızlı Seçim Düğmeleri
+        [100, 220, 330, 470, 1000, 2200].forEach(val => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = val >= 1000 ? `${val / 1000} kΩ` : `${val} Ω`;
+          b.className = `px-2 py-1 rounded-lg text-xs font-bold border transition ${
+            comp.value === val ? "bg-amber-500 text-white border-amber-600" : "bg-white text-slate-700 border-slate-300 hover:bg-amber-50"
+          }`;
+          b.onclick = () => { comp.value = val; if (val >= 220) ledBurned = false; renderSchematic(); updateInspector(); };
+          ctrlEl.appendChild(b);
+        });
+      } else if (comp.type === "capacitor") {
+        calcBadge.textContent = `Kapasite C = ${comp.value} µF`;
+        calcBadge.classList.remove("hidden");
+        [10, 470, 1000, 2200, 4700].forEach(val => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = `${val} µF`;
+          b.className = `px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+            comp.value === val ? "bg-purple-600 text-white border-purple-700" : "bg-white text-slate-700 border-slate-300 hover:bg-purple-50"
+          }`;
+          b.onclick = () => { comp.value = val; renderSchematic(); updateInspector(); };
+          ctrlEl.appendChild(b);
+        });
+      } else if (comp.type === "inductor") {
+        calcBadge.textContent = `Endüktans L = ${comp.value} mH`;
+        calcBadge.classList.remove("hidden");
+        [10, 100, 250, 500, 1000].forEach(val => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.textContent = `${val} mH`;
+          b.className = `px-2.5 py-1 rounded-lg text-xs font-bold border transition ${
+            comp.value === val ? "bg-orange-600 text-white border-orange-700" : "bg-white text-slate-700 border-slate-300 hover:bg-orange-50"
+          }`;
+          b.onclick = () => { comp.value = val; renderSchematic(); updateInspector(); };
+          ctrlEl.appendChild(b);
+        });
+      } else if (comp.type === "diode" || comp.type === "led") {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = `↻ Yönü Ters Çevir (${comp.dir === 1 ? "İleri" : "Ters"})`;
+        b.className = "px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white hover:bg-sky-700 transition";
+        b.onclick = () => { comp.dir = comp.dir === 1 ? -1 : 1; ledBurned = false; ledReverseDamaged = false; renderSchematic(); updateInspector(); };
+        ctrlEl.appendChild(b);
+      } else if (comp.type === "switch") {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = comp.closed ? "Anahtarı Aç (Kes)" : "Anahtarı Kapat (İlet)";
+        b.className = "px-3 py-1 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition";
+        b.onclick = () => { comp.closed = !comp.closed; renderSchematic(); updateInspector(); };
+        ctrlEl.appendChild(b);
+      }
+    }
+
+    document.getElementById("btn-rotate-comp").addEventListener("click", () => {
+      if (!selectedSlotId || !boardState[selectedSlotId]) {
+        showToast("Önce yönünü çevirmek istediğiniz diyot veya LED'e tıklayın.", false);
+        return;
+      }
+      const comp = boardState[selectedSlotId];
+      if (comp.type === "diode" || comp.type === "led") {
+        comp.dir = comp.dir === 1 ? -1 : 1;
+        ledBurned = false;
+        ledReverseDamaged = false;
+        renderSchematic();
+        updateInspector();
+      } else {
+        showToast("Yalnızca Diyot ve LED elemanları kutupludur.", false);
+      }
+    });
+
+    document.getElementById("btn-clear-board").addEventListener("click", () => {
+      boardState = {};
+      selectedSlotId = null;
+      ledBurned = false;
+      ledReverseDamaged = false;
+      peakDischargeCurrentMa = 0;
+      peakInductiveSpikeVolts = 0;
+      renderSchematic();
+      updateInspector();
+      showToast("Devre tahtası temizlendi.");
+    });
+
+    // =========================================================================
+    // 7. PROBLEM YÜKLEME VE SENARYO TEST BUTONLARI
+    // =========================================================================
+    function updateSourceVisuals() {
+      const prob = PROBLEMS[currentProblemIdx];
+      const topWire = document.getElementById("source-top-wire");
+      const botWire = document.getElementById("source-bot-wire");
+      const topPol = document.getElementById("source-top-pol");
+      const botPol = document.getElementById("source-bot-pol");
+      const valSvg = document.getElementById("source-value-svg");
+      const statusSvg = document.getElementById("source-status-svg");
+      const dcSym = document.getElementById("source-dc-symbol");
+      const acSym = document.getElementById("source-ac-symbol");
+
+      if (!valSvg) return;
+
+      const isAcLike = prob.sourceType === "AC";
+      if (dcSym && acSym) {
+        dcSym.classList.toggle("hidden", isAcLike);
+        acSym.classList.toggle("hidden", !isAcLike);
+      }
+
+      if (isPowerCut) {
+        valSvg.textContent = "0.0 V";
+        if (statusSvg) {
+          statusSvg.textContent = "GÜÇ KESİK";
+          statusSvg.setAttribute("fill", "#f43f5e");
+        }
+        if (topWire) topWire.setAttribute("stroke", "#475569");
+        return;
+      }
+
+      if (isPolarityReversed) {
+        valSvg.textContent = `-${prob.sourceVolts.toFixed(1)} V`;
+        if (topPol) {
+          topPol.textContent = "-V (TERS)";
+          topPol.setAttribute("fill", "#38bdf8");
+        }
+        if (botPol) {
+          botPol.textContent = "+V";
+          botPol.setAttribute("fill", "#ef4444");
+        }
+        if (topWire) topWire.setAttribute("stroke", "#38bdf8");
+        if (botWire) botWire.setAttribute("stroke", "#ef4444");
+        if (statusSvg) {
+          statusSvg.textContent = "TERS KUTUP";
+          statusSvg.setAttribute("fill", "#fbbf24");
+        }
+      } else {
+        valSvg.textContent = `${prob.sourceVolts.toFixed(1)} V`;
+        if (topPol) {
+          topPol.textContent = prob.sourceType === "AC" ? "~ AC" : "+V";
+          topPol.setAttribute("fill", "#ef4444");
+        }
+        if (botPol) {
+          botPol.textContent = "GND (-)";
+          botPol.setAttribute("fill", "#38bdf8");
+        }
+        if (topWire) topWire.setAttribute("stroke", "#ef4444");
+        if (botWire) botWire.setAttribute("stroke", "#38bdf8");
+        if (statusSvg) {
+          statusSvg.textContent = "AKTİF";
+          statusSvg.setAttribute("fill", "#34d399");
+        }
+      }
+    }
+
+    function loadProblem(idx) {
+      currentProblemIdx = idx;
+      const prob = PROBLEMS[idx];
+
+      // Sekme stillerini güncelle
+      document.querySelectorAll(".problem-tab").forEach((tab, i) => {
+        if (i === idx) {
+          tab.className = "problem-tab px-3 py-1.5 rounded-xl text-xs font-bold bg-sky-600 text-white shrink-0 transition";
+        } else {
+          tab.className = "problem-tab px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-slate-700 border border-slate-200 hover:bg-sky-50 shrink-0 transition";
+        }
+      });
+
+      document.getElementById("prob-badge").textContent = prob.badge;
+      document.getElementById("prob-source-tag").textContent = prob.sourceTag;
+      document.getElementById("prob-title").textContent = prob.title;
+      document.getElementById("prob-desc").textContent = prob.desc;
+      document.getElementById("prob-hint-text").textContent = prob.hint;
+      document.getElementById("prob-hint-box").classList.add("hidden");
+      document.getElementById("device-3d-title").textContent = prob.deviceTitle;
+
+      // Kaynak SVG etiketini güncelle
+      document.getElementById("source-title-svg").textContent =
+        prob.sourceType === "AC" ? "AC TRAFO ÇIKIŞI" : prob.sourceType === "NOISY_DC" ? "PARAZİTLİ DC HAT" : "DC GÜÇ KAYNAĞI";
+      document.getElementById("source-value-svg").textContent = `${prob.sourceVolts.toFixed(1)} V` + (prob.sourceType === "AC" ? " (tepe)" : "");
+
+      // Test durumlarını sıfırla
+      isPolarityReversed = false;
+      isPowerCut = false;
+      isNoiseActive = true;
+      ledBurned = false;
+      ledReverseDamaged = false;
+      peakDischargeCurrentMa = 0;
+      peakInductiveSpikeVolts = 0;
+      boardState = {};
+      selectedSlotId = null;
+
+      updateSourceVisuals();
+      buildScenarioButtons(prob);
+      renderCriteriaList(prob, [false, false, false]);
+      renderSchematic();
+      updateInspector();
+      if (typeof buildDevice3D === "function") {
+        buildDevice3D(idx);
+      }
+    }
+
+    function buildScenarioButtons(prob) {
+      const container = document.getElementById("scenario-controls");
+      container.innerHTML = "";
+
+      if (prob.id === 0) {
+        const btnPol = document.createElement("button");
+        btnPol.type = "button";
+        btnPol.className = "px-3 py-1 rounded-lg text-xs font-bold bg-amber-500 text-slate-950 hover:bg-amber-400 transition";
+        btnPol.textContent = "⇄ Pili Ters Çevir (+/-)";
+        btnPol.onclick = () => {
+          isPolarityReversed = !isPolarityReversed;
+          btnPol.textContent = isPolarityReversed ? "⇄ Pili Düzelt (+/-)" : "⇄ Pili Ters Çevir (+/-)";
+          updateSourceVisuals();
+        };
+        container.appendChild(btnPol);
+      } else if (prob.id === 1) {
+        const btnCut = document.createElement("button");
+        btnCut.type = "button";
+        btnCut.className = "px-3 py-1 rounded-lg text-xs font-bold bg-rose-500 text-white hover:bg-rose-400 transition";
+        btnCut.textContent = "⚡ Gücü Kes (Deşarj Testi)";
+        btnCut.onclick = () => {
+          isPowerCut = !isPowerCut;
+          if (isPowerCut) peakDischargeCurrentMa = 0;
+          btnCut.textContent = isPowerCut ? "⚡ Gücü Tekrar Ver" : "⚡ Gücü Kes (Deşarj Testi)";
+          updateSourceVisuals();
+        };
+        container.appendChild(btnCut);
+      } else if (prob.id === 3) {
+        const btnNoise = document.createElement("button");
+        btnNoise.type = "button";
+        btnNoise.className = "px-3 py-1 rounded-lg text-xs font-bold bg-purple-500 text-white hover:bg-purple-400 transition";
+        btnNoise.textContent = "〰 Parazit: Açık";
+        btnNoise.onclick = () => {
+          isNoiseActive = !isNoiseActive;
+          btnNoise.textContent = isNoiseActive ? "〰 Parazit: Açık" : "〰 Parazit: Kapalı";
+        };
+        container.appendChild(btnNoise);
+      } else if (prob.id === 4) {
+        const btnKick = document.createElement("button");
+        btnKick.type = "button";
+        btnKick.className = "px-3 py-1 rounded-lg text-xs font-bold bg-orange-500 text-white hover:bg-orange-400 transition";
+        btnKick.textContent = "⚡ Anahtarı Aç (Ters EMK Testi)";
+        btnKick.onclick = () => {
+          // Devredeki anahtarı aç veya gücü aniden keserek bobin geri tepmesini test et
+          let toggledSwitch = false;
+          Object.values(boardState).forEach(c => {
+            if (c.type === "switch") {
+              c.closed = !c.closed;
+              toggledSwitch = true;
+            }
+          });
+          if (!toggledSwitch) {
+            isPowerCut = !isPowerCut;
+            updateSourceVisuals();
+          }
+          renderSchematic();
+        };
+        container.appendChild(btnKick);
+      }
+
+      const btnResetFault = document.createElement("button");
+      btnResetFault.type = "button";
+      btnResetFault.className = "px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700 text-slate-200 hover:bg-slate-600 transition";
+      btnResetFault.textContent = "↻ LED'i Yenile";
+      btnResetFault.onclick = () => {
+        ledBurned = false;
+        ledReverseDamaged = false;
+        peakInductiveSpikeVolts = 0;
+        showToast("Arızalı LED yenilendi.");
+      };
+      container.appendChild(btnResetFault);
+      const notes = [
+        "Model notu: teller 0,5 Ω, diyot eşiği 0,7 V, LED eşiği 2,0 V olarak sabittir.",
+        "Model notu: bu görevde zaman gerçek ölçektedir (τ = R·C).",
+        "Model notu: AC frekansı görsel için ~33× yavaşlatıldı (50 Hz → ~1,5 Hz); C aynı oranda (×28) ölçeklenir, ripple davranışı korunur.",
+        "Model notu: parazit frekansı görsel için yavaşlatıldı; L (×18) ve C (×28) aynı oranda ölçeklenir. Gerçek araçta µH–mH bobin ve kHz–MHz parazit kullanılır.",
+        "Model notu: bobin akımının sönümü görsel için 18× yavaş çekimdir; bobin DC direnci 20 Ω (≈0,4 A)."
+      ];
+      const noteEl = document.createElement("p");
+      noteEl.className = "w-full text-[11px] text-slate-400 mt-1";
+      noteEl.textContent = notes[prob.id];
+      container.appendChild(noteEl);
+    }
+
+    document.querySelectorAll(".problem-tab").forEach(tab => {
+      tab.addEventListener("click", () => loadProblem(parseInt(tab.dataset.problem, 10)));
+    });
+
+    document.getElementById("btn-toggle-hint").addEventListener("click", () => {
+      document.getElementById("prob-hint-box").classList.toggle("hidden");
+    });
+
+    document.getElementById("btn-load-example").addEventListener("click", () => {
+      const prob = PROBLEMS[currentProblemIdx];
+      boardState = JSON.parse(JSON.stringify(prob.exampleSlots));
+      isPolarityReversed = false;
+      isPowerCut = false;
+      ledBurned = false;
+      ledReverseDamaged = false;
+      updateSourceVisuals();
+      renderSchematic();
+      updateInspector();
+      showToast("Örnek devre şeması tahtaya yüklendi. Direnç sürgüsüyle parlaklığı/süreyi değiştirebilirsiniz!");
+    });
+
+    // =========================================================================
+    // 8. OTOMATİK ÇÖZÜM DOĞRULAMA MOTORU
+    // =========================================================================
+    function renderCriteriaList(prob, results) {
+      const list = document.getElementById("criteria-list");
+      list.innerHTML = "";
+      let passedCount = 0;
+
+      prob.criteria.forEach((crit, i) => {
+        const ok = results[i];
+        if (ok) passedCount++;
+        const li = document.createElement("li");
+        li.className = `flex items-start gap-2 p-2 rounded-lg border ${
+          ok ? "bg-emerald-50 border-emerald-200 text-emerald-900" : "bg-slate-50 border-slate-200 text-slate-700"
+        }`;
+        li.innerHTML = `
+          <span class="font-bold mt-0.5">${ok ? "✅" : "⬜"}</span>
+          <span>${crit.text}</span>
+        `;
+        list.appendChild(li);
+      });
+
+      const badge = document.getElementById("score-badge");
+      badge.textContent = `${passedCount} / ${prob.criteria.length} Kriter`;
+      badge.className = passedCount === prob.criteria.length
+        ? "text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800"
+        : "text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700";
+    }
+
+    document.getElementById("btn-verify-solution").addEventListener("click", () => {
+      const prob = PROBLEMS[currentProblemIdx];
+      const comps = Object.values(boardState);
+      const has = t => comps.some(c => c.type === t);
+      const feedback = document.getElementById("feedback-banner");
+      const box = k => "mt-4 rounded-xl p-3.5 text-xs leading-relaxed border " + (k === "ok" ? "bg-emerald-50 border-emerald-200 text-emerald-900" : k === "err" ? "bg-rose-50 border-rose-200 text-rose-900" : "bg-amber-50 border-amber-200 text-amber-900");
+      const say = (k, html) => { feedback.className = box(k); feedback.innerHTML = html; };
+      let results = [false, false, false];
+
+      if (!has("led")) {
+        say("err", "<strong>Eksik Eleman:</strong> Devrede henüz bir <strong>LED</strong> bulunmuyor. Bileşen çantasından LED seçip şemaya yerleştirin.");
+        renderCriteriaList(prob, results); return;
+      }
+      const T = runDesignTest(prob);
+      const fmt = x => x.toFixed(1);
+      const okI = T.normal.mean >= 10 && T.normal.max <= 25.5 && !T.burned;
+
+      if (T.burned) {
+        say("err", "<strong>LED Yandı!</strong> Test sırasında LED üzerinden 30 mA üzerinde akım geçti. LED'e seri bir <strong>Direnç</strong> bağlayın (9–12 V için 330–470 Ω uygundur) ve 'LED'i Yenile' düğmesine basın.");
+        ledBurned = false; renderCriteriaList(prob, results); return;
+      }
+
+      if (prob.id === 0) {
+        results = [okI, T.diodeMaxMa > 5, !T.revDamaged];
+        if (results.every(Boolean)) say("ok", `<strong>Tebrikler! Problem 1 Çözüldü:</strong> Normal bağlantıda LED akımı <strong>${fmt(T.normal.mean)} mA</strong> ve pil ters çevrilince LED zarar görmedi; seri diyot ters akımı kesti.`);
+        else say("warn", `<strong>Test Sonucu:</strong> Normal bağlantıda LED akımı ${fmt(T.normal.mean)} mA (hedef 10–25 mA). Diyotun LED ile <em>seri</em> ve doğru yönde olduğundan, ters pil testinde LED'in zarar görmediğinden emin olun.`);
+      } else if (prob.id === 1) {
+        const okCap = has("capacitor") && T.capV > 2.5;
+        results = [okI, okCap, okCap && T.tOn >= 0.5 && T.tOn <= 10];
+        if (results.every(Boolean)) say("ok", `<strong>Harika! Problem 2 Çözüldü:</strong> Güç kesilince kondansatör LED'i yaklaşık <strong>${fmt(T.tOn)} s</strong> boyunca besledi (τ = R·C ile uyumlu).`);
+        else say("warn", `<strong>Test Sonucu:</strong> Normal akım ${fmt(T.normal.mean)} mA. Kondansatör LED koluna <em>paralel</em> ve yeterince büyük olmalı; güç kesilince LED ${fmt(T.tOn)} s yandı (hedef 0,5–10 s). Kondansatörü veya direnci büyütmeyi deneyin. Diyot, kondansatörün kaynağa geri boşalmasını önlemelidir.`);
+      } else if (prob.id === 2) {
+        const okFilter = has("capacitor") && T.capV > 3;
+        results = [T.diodeMaxMa > 5 && !T.reverseDamaged, okFilter, okI && okFilter && T.ripple < 0.5 && !T.reverseDamaged];
+        if (results.every(Boolean)) say("ok", `<strong>Mükemmel! Problem 3 Çözüldü:</strong> Diyot negatif alternansı kesti; paralel kondansatör dalgalanmayı süzdü. Ortalama akım ${fmt(T.normal.mean)} mA, dalgalanma oranı %${(T.ripple * 100).toFixed(0)}.`);
+        else say("warn", `<strong>Test Sonucu:</strong> Ortalama akım ${fmt(T.normal.mean)} mA, dalgalanma oranı %${(T.ripple * 100).toFixed(0)} (hedef: 10–25 mA ve %50'nin altı). Seri diyot, kondansatör ise yüke <em>paralel</em> olmalı.`);
+      } else if (prob.id === 3) {
+        const seriesL = has("inductor") && T.normal.mean > 5;
+        const shuntC = has("capacitor") && T.capV > 3;
+        results = [seriesL, shuntC, seriesL && shuntC && okI && T.ripple < 0.15];
+        if (results.every(Boolean)) say("ok", `<strong>Tebrikler! Problem 4 Çözüldü:</strong> LC alçak geçiren filtre parazit dalgalanmasını %${(T.ripple * 100).toFixed(1)} seviyesine indirdi (ortalama ${fmt(T.normal.mean)} mA).`);
+        else say("warn", `<strong>Test Sonucu:</strong> Parazit açıkken LED akımı ${fmt(T.normal.min)}–${fmt(T.normal.max)} mA arasında oynuyor (dalgalanma %${(T.ripple * 100).toFixed(0)}, hedef %15'in altı). Bobin hatta <em>seri</em>, kondansatör bobin çıkışında şaseye <em>paralel</em> olmalı.`);
+      } else if (prob.id === 4) {
+        const okCoil = has("inductor") && has("switch");
+        results = [okCoil, !!T.flyback, okCoil && !!T.flyback && !T.spikeDamaged];
+        if (results.every(Boolean)) say("ok", "<strong>Başarılı! Problem 5 Çözüldü:</strong> Anahtar açıldığında bobin akımı flyback diyottan devam etti; LED ters gerilime maruz kalmadı. (Bedeli: bobin akımı yavaş söner, kilit biraz geç bırakır.)");
+        else say("warn", `<strong>Test Sonucu:</strong> Anahtar açıldığında ${T.spikeDamaged ? "LED ters gerilimden zarar gördü." : "LED sağlam kaldı."} Diyot bobine <em>ters paralel</em> olmalı: katodu bobinin pozitif ucuna, anodu negatif (GND) ucuna bağlı.`);
+      }
+      renderCriteriaList(prob, results);
+    });
+
+    // =========================================================================
+    // 9. OSİLOSKOP VE GÖRSEL GÜNCELLEME DÖNGÜSÜ
+    // =========================================================================
+    const scopeCanvas = document.getElementById("oscilloscope");
+    const scopeCtx = scopeCanvas.getContext("2d");
+
+    function resizeScope() {
+      const rect = scopeCanvas.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        scopeCanvas.width = rect.width * window.devicePixelRatio;
+        scopeCanvas.height = rect.height * window.devicePixelRatio;
+        scopeCtx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+      }
+    }
+    window.addEventListener("resize", resizeScope);
+
+    function drawScope() {
+      const w = scopeCanvas.clientWidth;
+      const h = scopeCanvas.clientHeight;
+      if (!w || !h) return;
+
+      scopeCtx.clearRect(0, 0, w, h);
+
+      // Izgara
+      scopeCtx.strokeStyle = "rgba(148, 163, 184, 0.14)";
+      scopeCtx.lineWidth = 1;
+      scopeCtx.beginPath();
+      scopeCtx.moveTo(0, h / 2);
+      scopeCtx.lineTo(w, h / 2);
+      for (let x = 0; x < w; x += 26) {
+        scopeCtx.moveTo(x, 0);
+        scopeCtx.lineTo(x, h);
+      }
+      scopeCtx.stroke();
+
+      // CH1: Kaynak Gerilimi (Mavi)
+      scopeCtx.strokeStyle = "#38bdf8";
+      scopeCtx.lineWidth = 2;
+      scopeCtx.beginPath();
+      for (let i = 0; i < SCOPE_SAMPLES; i++) {
+        const x = (i / (SCOPE_SAMPLES - 1)) * w;
+        const norm = Math.max(-1, Math.min(1, ch1History[i] / 18));
+        const y = h / 2 - norm * (h * 0.42);
+        if (i === 0) scopeCtx.moveTo(x, y);
+        else scopeCtx.lineTo(x, y);
+      }
+      scopeCtx.stroke();
+
+      // CH2: LED Gerilimi (Yeşil)
+      scopeCtx.strokeStyle = "#34d399";
+      scopeCtx.lineWidth = 2.2;
+      scopeCtx.beginPath();
+      for (let i = 0; i < SCOPE_SAMPLES; i++) {
+        const x = (i / (SCOPE_SAMPLES - 1)) * w;
+        const norm = Math.max(-1, Math.min(1, ch2History[i] / 18));
+        const y = h / 2 - norm * (h * 0.42);
+        if (i === 0) scopeCtx.moveTo(x, y);
+        else scopeCtx.lineTo(x, y);
+      }
+      scopeCtx.stroke();
+    }
+
+    function updateVisualTelemetry() {
+      // Akım çizgilerini ve LED parlaklığını güncelle
+      for (const slot of SLOTS) {
+        const comp = boardState[slot.id];
+        const flowEl = document.getElementById(`flow_${slot.id}`);
+        if (flowEl && comp) {
+          const iMa = (latestBranchCurrents[slot.id] || 0) * 1000;
+          if (Math.abs(iMa) > 0.8) {
+            flowEl.setAttribute("opacity", "0.9");
+            flowEl.setAttribute("class", iMa > 0 ? "flow-fwd" : "flow-rev");
+          } else {
+            flowEl.setAttribute("opacity", "0");
+          }
+        }
+
+        if (comp && comp.type === "led") {
+          const glowEl = document.getElementById(`led_glow_${slot.id}`);
+          if (glowEl) {
+            if (ledBurned) {
+              glowEl.setAttribute("fill", "url(#ledBurnGlow)");
+              glowEl.setAttribute("opacity", "0.95");
+            } else {
+              glowEl.setAttribute("fill", "url(#ledRadialGlow)");
+              const brightness = Math.min(1, Math.max(0, latestLedCurrentMa / 18));
+              glowEl.setAttribute("opacity", brightness.toFixed(2));
+            }
+          }
+        }
+      }
+
+      // Multimetre değerleri
+      const curEl = document.getElementById("meter-current");
+      const vledEl = document.getElementById("meter-vled");
+      const statusEl = document.getElementById("meter-status");
+
+      curEl.textContent = `${latestLedCurrentMa.toFixed(1)} mA`;
+      vledEl.textContent = `${latestLedVolts.toFixed(2)} V`;
+
+      if (ledBurned) {
+        statusEl.textContent = "TEHLİKE: Aşırı akımdan LED yandı! (>30 mA)";
+        statusEl.className = "text-xs font-bold text-rose-400";
+      } else if (ledReverseDamaged) {
+        statusEl.textContent = "UYARI: Ters gerilim LED'e zarar verdi!";
+        statusEl.className = "text-xs font-bold text-amber-400";
+      } else if (latestLedCurrentMa >= 10 && latestLedCurrentMa <= 25) {
+        statusEl.textContent = "NORMAL: LED ideal parlaklıkta çalışıyor";
+        statusEl.className = "text-xs font-bold text-emerald-400";
+      } else if (latestLedCurrentMa > 0.5) {
+        statusEl.textContent = "DÜŞÜK AKIM: LED çok sönük yanıyor";
+        statusEl.className = "text-xs font-bold text-amber-300";
+      } else {
+        statusEl.textContent = "AKIM YOK: Devre açık veya diyot ters";
+        statusEl.className = "text-xs font-bold text-slate-400";
+      }
+    }
+
+    function animate() {
+      const subSteps = 6;
+      const dt = 0.016 / subSteps;
+      for (let s = 0; s < subSteps; s++) {
+        simTime += dt;
+        stepCircuitPhysics(dt);
+      }
+
+      ch1History.push(latestSourceVolts);
+      ch1History.shift();
+
+      // LED üzerindeki efektif gerilimi göster
+      const scopeLedV = latestLedVoltsSigned;
+      ch2History.push(scopeLedV);
+      ch2History.shift();
+
+      updateVisualTelemetry();
+      drawScope();
+      if (typeof updateDevice3D === "function") {
+        updateDevice3D();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    // =========================================================================
+    // 10. THREE.JS 3B GÜNLÜK HAYAT CİHAZLARI SİMÜLASYON MOTORU
+    // =========================================================================
+    let scene3D, camera3D, renderer3D, deviceRootGroup;
+    let deviceParts3D = {};
+    let camYaw = 0.55;
+    let camPitch = 0.38;
+    let camDist = 6.2;
+    let isDragging3D = false;
+    let prevPointerX = 0;
+    let prevPointerY = 0;
+
+    function init3DScene() {
+      const container = document.getElementById("device-3d-container");
+      const canvas = document.getElementById("device-3d-canvas");
+      if (!container || !canvas || typeof THREE === "undefined") return;
+
+      scene3D = new THREE.Scene();
+      scene3D.background = new THREE.Color(0x090e1a);
+      scene3D.fog = new THREE.FogExp2(0x090e1a, 0.045);
+
+      camera3D = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.1, 100);
+      updateCameraOrbit();
+
+      renderer3D = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer3D.setSize(container.clientWidth, container.clientHeight);
+
+      // Stüdyo Ortam Aydınlatması
+      const ambientLight = new THREE.AmbientLight(0x94a3b8, 0.75);
+      scene3D.add(ambientLight);
+
+      const dirLight = new THREE.DirectionalLight(0xf8fafc, 0.9);
+      dirLight.position.set(4, 7, 5);
+      scene3D.add(dirLight);
+
+      const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+      rimLight.position.set(-5, 3, -4);
+      scene3D.add(rimLight);
+
+      // Zemin Izgarası (3B Sahne Referansı)
+      const gridHelper = new THREE.GridHelper(12, 16, 0x1e293b, 0x0f172a);
+      gridHelper.position.y = -1.65;
+      scene3D.add(gridHelper);
+
+      deviceRootGroup = new THREE.Group();
+      scene3D.add(deviceRootGroup);
+
+      // Fare ve Dokunmatik Kamera Döndürme Kontrolleri
+      const onPointerDown = (x, y) => {
+        isDragging3D = true;
+        prevPointerX = x;
+        prevPointerY = y;
+      };
+      const onPointerMove = (x, y) => {
+        if (!isDragging3D) return;
+        const dx = x - prevPointerX;
+        const dy = y - prevPointerY;
+        prevPointerX = x;
+        prevPointerY = y;
+        camYaw -= dx * 0.012;
+        camPitch = Math.max(-0.25, Math.min(1.25, camPitch + dy * 0.01));
+        updateCameraOrbit();
+      };
+      const onPointerUp = () => { isDragging3D = false; };
+
+      canvas.addEventListener("mousedown", (e) => onPointerDown(e.clientX, e.clientY));
+      window.addEventListener("mousemove", (e) => onPointerMove(e.clientX, e.clientY));
+      window.addEventListener("mouseup", onPointerUp);
+
+      canvas.addEventListener("touchstart", (e) => {
+        if (e.touches.length === 1) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas.addEventListener("touchmove", (e) => {
+        if (e.touches.length === 1) onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas.addEventListener("touchend", onPointerUp);
+
+      document.getElementById("btn-reset-3d-cam").addEventListener("click", () => {
+        camYaw = 0.55;
+        camPitch = 0.38;
+        camDist = 6.2;
+        updateCameraOrbit();
+      });
+
+      window.addEventListener("resize", () => {
+        if (!renderer3D || !container) return;
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        if (w > 0 && h > 0) {
+          camera3D.aspect = w / h;
+          camera3D.updateProjectionMatrix();
+          renderer3D.setSize(w, h);
+        }
+      });
+
+      buildDevice3D(currentProblemIdx);
+    }
+
+    function updateCameraOrbit() {
+      if (!camera3D) return;
+      camera3D.position.x = camDist * Math.sin(camYaw) * Math.cos(camPitch);
+      camera3D.position.y = camDist * Math.sin(camPitch);
+      camera3D.position.z = camDist * Math.cos(camYaw) * Math.cos(camPitch);
+      camera3D.lookAt(0, -0.15, 0);
+    }
+
+    function clearGroup3D(group) {
+      while (group.children.length > 0) {
+        const obj = group.children[0];
+        group.remove(obj);
+      }
+      deviceParts3D = {};
+    }
+
+    function buildDevice3D(probId) {
+      if (!deviceRootGroup) return;
+      clearGroup3D(deviceRootGroup);
+
+      // -----------------------------------------------------------------------
+      // CİHAZ 1: KAMP EL FENERİ (9V PİL KUTUP GÖSTERGELİ)
+      // -----------------------------------------------------------------------
+      if (probId === 0) {
+        const flashlight = new THREE.Group();
+        flashlight.rotation.z = -0.18;
+
+        // Metal Gövde
+        const bodyMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7, roughness: 0.3 });
+        const body = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 2.5, 28), bodyMat);
+        body.rotation.z = Math.PI / 2;
+        body.position.x = -0.55;
+        flashlight.add(body);
+
+        // Tutma Halkaları
+        const gripMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.5 });
+        for (let i = 0; i < 3; i++) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.53, 0.04, 12, 28), gripMat);
+          ring.rotation.y = Math.PI / 2;
+          ring.position.x = -1.1 + i * 0.45;
+          flashlight.add(ring);
+        }
+
+        // Ön Reflektör Başlığı
+        const head = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.54, 0.85, 28), bodyMat);
+        head.rotation.z = Math.PI / 2;
+        head.position.x = 1.05;
+        flashlight.add(head);
+
+        // LED Ampul Çekirdeği & Lens
+        const bulbMat = new THREE.MeshStandardMaterial({
+          color: 0x10b981,
+          emissive: 0x10b981,
+          emissiveIntensity: 0.0,
+          roughness: 0.2
+        });
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 20), bulbMat);
+        bulb.position.x = 1.38;
+        flashlight.add(bulb);
+
+        // Işık Konisi (Volumetrik Efekt)
+        const beamMat = new THREE.MeshBasicMaterial({
+          color: 0x34d399,
+          transparent: true,
+          opacity: 0.0,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const beam = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.2, 24, 1, true), beamMat);
+        beam.rotation.z = Math.PI / 2;
+        beam.position.x = 3.05;
+        flashlight.add(beam);
+
+        // Harici 9V Pil Göstergesi (Ters çevrilince 180° döner)
+        const batteryGroup = new THREE.Group();
+        batteryGroup.position.set(-0.65, 1.05, 0);
+        const batBody = new THREE.Mesh(
+          new THREE.BoxGeometry(0.95, 0.52, 0.34),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+        );
+        const batPosCap = new THREE.Mesh(
+          new THREE.BoxGeometry(0.28, 0.52, 0.34),
+          new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 })
+        );
+        batPosCap.position.x = 0.35;
+        batteryGroup.add(batBody, batPosCap);
+        flashlight.add(batteryGroup);
+
+        const pointLight = new THREE.PointLight(0x34d399, 0, 8);
+        pointLight.position.set(1.8, 0.2, 0.5);
+        flashlight.add(pointLight);
+
+        deviceRootGroup.add(flashlight);
+        deviceParts3D = { bulbMat, beamMat, pointLight, batteryGroup };
+      }
+
+      // -----------------------------------------------------------------------
+      // CİHAZ 2: MERDİVEN / KORİDOR GECE LAMBASI (YAVAŞ SÖNEN RC)
+      // -----------------------------------------------------------------------
+      else if (probId === 1) {
+        const roomGroup = new THREE.Group();
+
+        // Köşe Duvar ve Merdiven Basamağı
+        const wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 });
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.8, 0.18), wallMat);
+        backWall.position.set(0, -0.1, -0.8);
+        roomGroup.add(backWall);
+
+        const floorMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+        const step1 = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.25, 1.6), floorMat);
+        step1.position.set(0, -1.45, -0.05);
+        roomGroup.add(step1);
+
+        // Duvar Apliği Gövdesi
+        const fixture = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.55, 0.55, 0.22, 24),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.6, roughness: 0.3 })
+        );
+        fixture.rotation.x = Math.PI / 2;
+        fixture.position.set(0, 0.35, -0.65);
+        roomGroup.add(fixture);
+
+        // Yavaş Sönen Difüzör Kubbe
+        const domeMat = new THREE.MeshStandardMaterial({
+          color: 0x10b981,
+          emissive: 0x10b981,
+          emissiveIntensity: 0,
+          roughness: 0.25
+        });
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.45, 24, 16), domeMat);
+        dome.position.set(0, 0.35, -0.55);
+        roomGroup.add(dome);
+
+        // Duvar Anahtarı Kolu
+        const swPlate = new THREE.Mesh(
+          new THREE.BoxGeometry(0.45, 0.65, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0 })
+        );
+        swPlate.position.set(-1.25, 0.1, -0.68);
+        const swLever = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, 0.24, 0.14),
+          new THREE.MeshStandardMaterial({ color: 0xf59e0b })
+        );
+        swLever.position.set(-1.25, 0.1, -0.62);
+        roomGroup.add(swPlate, swLever);
+
+        const wallLight = new THREE.PointLight(0x34d399, 0, 7);
+        wallLight.position.set(0, 0.35, 0.2);
+        roomGroup.add(wallLight);
+
+        deviceRootGroup.add(roomGroup);
+        deviceParts3D = { domeMat, wallLight, swLever };
+      }
+
+      // -----------------------------------------------------------------------
+      // CİHAZ 3: ÇALIŞMA MASASI LAMBASI & AC PRİZ ADAPTÖRÜ
+      // -----------------------------------------------------------------------
+      else if (probId === 2) {
+        const deskGroup = new THREE.Group();
+
+        // Masa Tablası
+        const desk = new THREE.Mesh(
+          new THREE.BoxGeometry(4.0, 0.18, 2.2),
+          new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65 })
+        );
+        desk.position.set(0, -1.45, 0);
+        deskGroup.add(desk);
+
+        // Lamba Tabanı & Adaptör Kutusu
+        const metalMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.65, roughness: 0.3 });
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.72, 0.18, 24), metalMat);
+        base.position.set(-0.85, -1.28, 0);
+        deskGroup.add(base);
+
+        // Gövde Kolları
+        const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.55, 12), metalMat);
+        arm1.position.set(-0.85, -0.5, 0);
+        deskGroup.add(arm1);
+
+        const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.35, 12), metalMat);
+        arm2.rotation.z = -0.95;
+        arm2.position.set(-0.3, 0.55, 0);
+        deskGroup.add(arm2);
+
+        // Abajur Başlığı
+        const shade = new THREE.Mesh(
+          new THREE.ConeGeometry(0.55, 0.65, 24, 1, true),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, side: THREE.DoubleSide, roughness: 0.4 })
+        );
+        shade.rotation.z = 0.45;
+        shade.position.set(0.35, 0.75, 0);
+        deskGroup.add(shade);
+
+        // Lamba LED Ampulü
+        const lampBulbMat = new THREE.MeshStandardMaterial({
+          color: 0x10b981,
+          emissive: 0x10b981,
+          emissiveIntensity: 0
+        });
+        const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 18), lampBulbMat);
+        lampBulb.position.set(0.45, 0.52, 0);
+        deskGroup.add(lampBulb);
+
+        // Masa Üzerindeki Işık Halesi
+        const spotPoolMat = new THREE.MeshBasicMaterial({
+          color: 0x34d399,
+          transparent: true,
+          opacity: 0
+        });
+        const spotPool = new THREE.Mesh(new THREE.CircleGeometry(1.15, 28), spotPoolMat);
+        spotPool.rotation.x = -Math.PI / 2;
+        spotPool.position.set(0.65, -1.35, 0);
+        deskGroup.add(spotPool);
+
+        const deskLight = new THREE.PointLight(0x34d399, 0, 6);
+        deskLight.position.set(0.5, 0.35, 0.2);
+        deskGroup.add(deskLight);
+
+        deviceRootGroup.add(deskGroup);
+        deviceParts3D = { lampBulbMat, spotPoolMat, deskLight };
+      }
+
+      // -----------------------------------------------------------------------
+      // CİHAZ 4: OTOMOBİL GÖSTERGE PANELİ (LC PARAZİT FİLTRESİ)
+      // -----------------------------------------------------------------------
+      else if (probId === 3) {
+        const dashGroup = new THREE.Group();
+
+        // Gösterge Konsolu Gövdesi
+        const consoleBox = new THREE.Mesh(
+          new THREE.BoxGeometry(3.6, 1.75, 0.9),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+        );
+        consoleBox.rotation.x = -0.25;
+        dashGroup.add(consoleBox);
+
+        // Hız Göstergesi Kadranı
+        const dialRing = new THREE.Mesh(
+          new THREE.TorusGeometry(0.56, 0.06, 12, 28),
+          new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 })
+        );
+        dialRing.rotation.x = -0.25;
+        dialRing.position.set(-0.85, 0.05, 0.48);
+        dashGroup.add(dialRing);
+
+        // Gösterge Paneli LED Aydınlatma Çubuğu
+        const dashLedMat = new THREE.MeshStandardMaterial({
+          color: 0x10b981,
+          emissive: 0x10b981,
+          emissiveIntensity: 0
+        });
+        const dashLedBar = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.28, 0.14), dashLedMat);
+        dashLedBar.rotation.x = -0.25;
+        dashLedBar.position.set(0.75, 0.12, 0.48);
+        dashGroup.add(dashLedBar);
+
+        // Motor Parazit Titreşim Halkası (Gürültü varsa titrer)
+        const noiseCube = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.28, 0),
+          new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x9333ea, emissiveIntensity: 0.6 })
+        );
+        noiseCube.position.set(0.75, -0.45, 0.52);
+        dashGroup.add(noiseCube);
+
+        const dashLight = new THREE.PointLight(0x34d399, 0, 5);
+        dashLight.position.set(0.75, 0.2, 1.1);
+        dashGroup.add(dashLight);
+
+        deviceRootGroup.add(dashGroup);
+        deviceParts3D = { dashLedMat, dashLight, noiseCube };
+      }
+
+      // -----------------------------------------------------------------------
+      // CİHAZ 5: ELEKTROMIKNATISLI AKILLI KAPI KİLİDİ (FLYBACK DİYOT)
+      // -----------------------------------------------------------------------
+      else if (probId === 4) {
+        const lockGroup = new THREE.Group();
+
+        // Kilit Metal Kasası
+        const lockBody = new THREE.Mesh(
+          new THREE.BoxGeometry(2.5, 1.9, 0.75),
+          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.35 })
+        );
+        lockBody.position.x = -0.35;
+        lockGroup.add(lockBody);
+
+        // Bakır Elektromıknatıs Bobini
+        const coilMat = new THREE.MeshStandardMaterial({
+          color: 0xd97706,
+          emissive: 0xb45309,
+          emissiveIntensity: 0.1,
+          metalness: 0.5,
+          roughness: 0.3
+        });
+        const coil = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.05, 24), coilMat);
+        coil.rotation.z = Math.PI / 2;
+        coil.position.set(-0.35, 0.15, 0.42);
+        lockGroup.add(coil);
+
+        // Hareketli Çelik Kilit Sürgüsü (Bobin enerjilenince içeri çekilir!)
+        const bolt = new THREE.Mesh(
+          new THREE.BoxGeometry(1.15, 0.36, 0.36),
+          new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 })
+        );
+        bolt.position.set(1.25, 0.15, 0.15);
+        lockGroup.add(bolt);
+
+        // Kilit Durum Gösterge LED'i
+        const lockLedMat = new THREE.MeshStandardMaterial({
+          color: 0x10b981,
+          emissive: 0x10b981,
+          emissiveIntensity: 0
+        });
+        const lockLed = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), lockLedMat);
+        lockLed.position.set(-0.35, -0.58, 0.44);
+        lockGroup.add(lockLed);
+
+        const lockLight = new THREE.PointLight(0x34d399, 0, 5);
+        lockLight.position.set(-0.35, -0.58, 0.9);
+        lockGroup.add(lockLight);
+
+        deviceRootGroup.add(lockGroup);
+        deviceParts3D = { coilMat, bolt, lockLedMat, lockLight };
+      }
+    }
+
+    function updateDevice3D() {
+      if (!renderer3D || !scene3D || !camera3D) return;
+
+      const statusEl = document.getElementById("device-3d-status");
+      const normBright = ledBurned ? 0 : Math.min(1.3, Math.max(0, latestLedCurrentMa / 18));
+
+      // CİHAZ 1: Kamp El Feneri Güncellemesi
+      if (currentProblemIdx === 0 && deviceParts3D.bulbMat) {
+        if (deviceParts3D.batteryGroup) {
+          deviceParts3D.batteryGroup.rotation.y = isPolarityReversed ? Math.PI : 0;
+        }
+        if (ledBurned) {
+          deviceParts3D.bulbMat.color.setHex(0xef4444);
+          deviceParts3D.bulbMat.emissive.setHex(0xef4444);
+          deviceParts3D.bulbMat.emissiveIntensity = 0.85;
+          deviceParts3D.beamMat.opacity = 0;
+          deviceParts3D.pointLight.intensity = 0.6;
+          statusEl.textContent = "Fener Durumu: LED YANDI! (Direnci artırın)";
+        } else {
+          deviceParts3D.bulbMat.color.setHex(0x10b981);
+          deviceParts3D.bulbMat.emissive.setHex(0x10b981);
+          deviceParts3D.bulbMat.emissiveIntensity = normBright * 1.4;
+          deviceParts3D.beamMat.opacity = normBright * 0.28;
+          deviceParts3D.pointLight.intensity = normBright * 2.2;
+          statusEl.textContent = isPolarityReversed
+            ? "Fener Durumu: Pil Ters Bağlı (Koruma Aktif)"
+            : normBright > 0.1
+              ? `Fener Durumu: Yanıyor (%${Math.min(100, Math.round(normBright * 100))} Parlaklık)`
+              : "Fener Durumu: Sönük / Kapalı";
+        }
+      }
+
+      // CİHAZ 2: Koridor Gece Lambası Güncellemesi
+      else if (currentProblemIdx === 1 && deviceParts3D.domeMat) {
+        if (deviceParts3D.swLever) {
+          deviceParts3D.swLever.rotation.x = isPowerCut ? 0.45 : -0.45;
+        }
+        deviceParts3D.domeMat.emissiveIntensity = normBright * 1.5;
+        deviceParts3D.wallLight.intensity = normBright * 2.4;
+        statusEl.textContent = isPowerCut
+          ? (normBright > 0.04 ? "Gece Lambası: Kondansatörden Yavaşça Sönüyor..." : "Gece Lambası: Söndü")
+          : (normBright > 0.1 ? "Gece Lambası: Şarj Oluyor & Aydınlatıyor" : "Gece Lambası: Kapalı");
+      }
+
+      // CİHAZ 3: Masa Lambası & AC Adaptör Güncellemesi
+      else if (currentProblemIdx === 2 && deviceParts3D.lampBulbMat) {
+        deviceParts3D.lampBulbMat.emissiveIntensity = normBright * 1.5;
+        deviceParts3D.spotPoolMat.opacity = normBright * 0.35;
+        deviceParts3D.deskLight.intensity = normBright * 2.3;
+        const hasCap = Object.values(boardState).some(c => c.type === "capacitor");
+        statusEl.textContent = normBright > 0.1
+          ? (hasCap ? "Masa Lambası: Sabit & Titreşimsiz DC Işık" : "Masa Lambası: 50Hz AC Kırpışması (Filtre Yok!)")
+          : "Masa Lambası: Enerji Yok";
+      }
+
+      // CİHAZ 4: Otomobil Gösterge Paneli Güncellemesi
+      else if (currentProblemIdx === 3 && deviceParts3D.dashLedMat) {
+        deviceParts3D.dashLedMat.emissiveIntensity = normBright * 1.5;
+        deviceParts3D.dashLight.intensity = normBright * 2.0;
+        if (deviceParts3D.noiseCube) {
+          deviceParts3D.noiseCube.rotation.y += isNoiseActive ? 0.09 : 0.01;
+          deviceParts3D.noiseCube.scale.setScalar(isNoiseActive ? (1 + 0.15 * Math.sin(simTime * 40)) : 0.65);
+        }
+        const hasLC = Object.values(boardState).some(c => c.type === "inductor") &&
+                      Object.values(boardState).some(c => c.type === "capacitor");
+        statusEl.textContent = normBright > 0.1
+          ? (hasLC ? "Gösterge Paneli: LC Filtre ile Temiz Sinyal" : "Gösterge Paneli: Motor Paraziti Etkisinde!")
+          : "Gösterge Paneli: Kapalı";
+      }
+
+      // CİHAZ 5: Akıllı Kapı Kilidi Güncellemesi
+      else if (currentProblemIdx === 4 && deviceParts3D.bolt) {
+        // Bobinden geçen akımı bul
+        let indCurrent = 0;
+        for (const slot of SLOTS) {
+          if (boardState[slot.id]?.type === "inductor") {
+            indCurrent = Math.abs(latestBranchCurrents[slot.id] || 0);
+          }
+        }
+        const energized = Math.min(1, indCurrent / 0.8);
+        // Bobin enerjiliyse sürgüyü içeri çek (x=0.65), kapalıysa dışarı kilitle (x=1.25)
+        const targetBoltX = 1.25 - energized * 0.6;
+        deviceParts3D.bolt.position.x += (targetBoltX - deviceParts3D.bolt.position.x) * 0.18;
+        deviceParts3D.coilMat.emissiveIntensity = energized * 0.9;
+
+        if (ledReverseDamaged || ledBurned) {
+          deviceParts3D.lockLedMat.color.setHex(0xef4444);
+          deviceParts3D.lockLedMat.emissive.setHex(0xef4444);
+          deviceParts3D.lockLedMat.emissiveIntensity = 0.9;
+          deviceParts3D.lockLight.color.setHex(0xef4444);
+          deviceParts3D.lockLight.intensity = 1.4;
+          statusEl.textContent = "Kapı Kilidi: TERS EMK LED'E ZARAR VERDİ! (Flyback Diyot Gerekli)";
+        } else {
+          deviceParts3D.lockLedMat.color.setHex(0x10b981);
+          deviceParts3D.lockLedMat.emissive.setHex(0x10b981);
+          deviceParts3D.lockLedMat.emissiveIntensity = normBright * 1.4;
+          deviceParts3D.lockLight.color.setHex(0x34d399);
+          deviceParts3D.lockLight.intensity = normBright * 1.8;
+          statusEl.textContent = energized > 0.3
+            ? "Kapı Kilidi: Bobin Enerjili (Kilit Açık)"
+            : "Kapı Kilidi: Kilitli (Güvenli Bekleme)";
+        }
+      }
+
+      renderer3D.render(scene3D, camera3D);
+    }
+
+    // Başlangıç
+    window.addEventListener("load", () => {
+      resizeScope();
+      init3DScene();
+      loadProblem(0);
+      animate();
+    });
+  </script>
+</body>
+</html>

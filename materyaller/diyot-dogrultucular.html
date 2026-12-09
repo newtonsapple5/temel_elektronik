@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Diyot Çeşitleri, Doğrultucular, Kırpıcı ve Kenetleme Devreleri</title>
+<style>
+    @page { size: 210mm 297mm; margin: 0; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    html { background-color: #ffffff; }
+    @media (prefers-color-scheme: dark) {
+        html { background-color: #1f1f1f; }
+    }
+    body {
+        padding: 24px 0;
+        margin: 0 auto;
+        max-width: 1160px !important;
+        border: none !important;
+        background: transparent !important;
+        font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+        color: #1e293b;
+        font-size: 11pt;
+        line-height: 1.5;
+    }
+    .page {
+        width: 210mm;
+        height: 297mm;
+        margin: 0 auto 12px auto;
+        padding: 18mm 18mm 12mm 18mm;
+        background-color: #ffffff;
+        border: 1px solid rgba(0, 0, 0, 0.12);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+    }
+    @media screen and (max-width: 600px) {
+        body {
+            padding: 16px 0;
+        }
+        .page {
+            width: 100%;
+            margin: 0 auto 8px auto;
+            border: none;
+            padding: 12px 20px;
+        }
+    }
+    .page-content {
+        flex: 1 1 0;
+        min-height: 0;
+        overflow: hidden;
+    }
+    .page-content > * + * {
+        margin-top: 14px;
+    }
+    .page-content > :is(h1, h2, h3, h4) + * {
+        margin-top: 7px;
+    }
+    .page-content > :is(h1, h2, h3, h4) + * {
+        margin-top: 8px;
+    }
+    .page-footer {
+        flex-shrink: 0;
+        margin-top: auto;
+        padding-top: 4mm;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 8.5pt;
+        color: #64748b;
+    }
+    @media print {
+        *, *::before, *::after {
+            box-shadow: none !important;
+            text-shadow: none !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+        body { padding: 0; background: none; }
+        .page {
+            margin: 0;
+            border: none;
+            break-after: page;
+            page-break-after: always;
+        }
+        .page:last-child { break-after: auto; page-break-after: auto; }
+    }
+    [contenteditable]:focus { outline: none; }
+
+    /* Başlık Bloğu ve Tipografi */
+    .doc-header {
+        border-top: 4px solid #0f2942;
+        border-bottom: 1.5px solid #cbd5e1;
+        padding: 10px 0 12px 0;
+    }
+    .doc-kicker {
+        font-size: 9.5pt;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #0369a1;
+        margin: 0 0 4px 0;
+    }
+    h1 {
+        font-size: 19pt;
+        font-weight: 800;
+        color: #0f2942;
+        line-height: 1.2;
+        margin: 0 0 6px 0;
+    }
+    .doc-subtitle {
+        font-size: 10.5pt;
+        color: #475569;
+        margin: 0;
+    }
+    h2 {
+        font-size: 13.5pt;
+        font-weight: 700;
+        color: #0f2942;
+        border-bottom: 1.5px solid #0f2942;
+        padding-bottom: 3px;
+        margin-bottom: 0;
+        page-break-after: avoid;
+        break-after: avoid;
+    }
+    h3 {
+        font-size: 11.5pt;
+        font-weight: 700;
+        color: #0369a1;
+        margin-bottom: 0;
+        page-break-after: avoid;
+        break-after: avoid;
+    }
+    h3.question-heading {
+        font-size: 11.8pt;
+        font-weight: 700;
+        color: #0f2942;
+        border-bottom: 1px solid #cbd5e1;
+        padding-bottom: 2px;
+    }
+    p {
+        margin: 0;
+        text-align: left;
+    }
+    ul, ol {
+        margin: 0;
+        padding-left: 20px;
+    }
+    li + li {
+        margin-top: 4px;
+    }
+    strong {
+        color: #0f172a;
+    }
+    .math {
+        font-family: 'Cambria Math', 'Georgia', serif;
+        font-weight: 600;
+        color: #0f2942;
+    }
+
+    /* Formül, Günlük Hayat, Çözüm ve Soru-Cevap Blokları */
+    .formula-strip {
+        background-color: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-left: 4px solid #0f2942;
+        padding: 8px 12px;
+        font-size: 10.5pt;
+        color: #0f172a;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+    .formula-strip p + p {
+        margin-top: 4px;
+    }
+    .reallife-box {
+        background-color: #fffbeb;
+        border: 1px solid #fde68a;
+        border-left: 4px solid #d97706;
+        padding: 8px 12px;
+        font-size: 10.5pt;
+        color: #1e293b;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+    .reallife-label {
+        font-weight: 700;
+        color: #b45309;
+    }
+    .question-meta {
+        font-size: 9.2pt;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #0369a1;
+        margin-bottom: 2px;
+        page-break-after: avoid;
+        break-after: avoid;
+    }
+    .solution-box {
+        background-color: #f0f9ff;
+        border: 1px solid #bae6fd;
+        border-left: 4px solid #0284c7;
+        padding: 8px 12px;
+        font-size: 10.5pt;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+    .solution-box p + p {
+        margin-top: 4px;
+    }
+    .solution-label {
+        font-weight: 700;
+        color: #0369a1;
+    }
+    .qa-box {
+        background-color: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-left: 4px solid #b45309;
+        padding: 8px 12px;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+    .qa-question {
+        font-weight: 700;
+        color: #0f2942;
+        margin-bottom: 4px;
+        font-size: 10.8pt;
+    }
+    .qa-box p + p, .qa-box ul {
+        margin-top: 4px;
+    }
+
+    /* Şekil ve Şema Blokları */
+    figure.schematic {
+        margin: 0;
+        padding: 7px 9px 5px 9px;
+        border: 1px solid #cbd5e1;
+        background-color: #ffffff;
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+    figure.schematic svg {
+        display: block;
+        width: 100%;
+        height: 45mm;
+    }
+    figcaption {
+        margin-top: 4px;
+        padding-top: 4px;
+        border-top: 1px solid #e2e8f0;
+        font-size: 9.2pt;
+        color: #475569;
+        text-align: center;
+    }
+
+    /* Karşılaştırma Tablosu */
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9.3pt;
+        overflow-wrap: break-word;
+    }
+    thead {
+        display: table-header-group;
+    }
+    tr {
+        page-break-inside: avoid;
+        break-inside: avoid;
+    }
+    th {
+        background-color: #0f2942;
+        color: #ffffff;
+        font-weight: 600;
+        text-align: left;
+        padding: 6px 8px;
+        border: 1px solid #0f2942;
+    }
+    td {
+        padding: 6px 8px;
+        border: 1px solid #cbd5e1;
+        vertical-align: top;
+    }
+    tbody tr:nth-child(even) {
+        background-color: #f8fafc;
+    }
+</style>
+</head>
+<body>
+<div contenteditable="true">
+
+<!-- SAYFA 1: 5. HAFTA VE 6. HAFTA -->
+<section class="page">
+  <div class="page-content">
+
+    <header class="doc-header">
+      <p class="doc-kicker">NET 115 • Temel Elektronik Ders Notları (Hafta 5 – Hafta 11)</p>
+      <h1>Diyot Çeşitleri, Doğrultucular, Kırpıcı ve Kenetleme Devreleri</h1>
+      <p class="doc-subtitle">Özel Amaçlı Diyotlar, AC/DC Diyot Modelleri, Yarım &amp; Tam Dalga Doğrultma, Kırpma/Kenetleme Analizi ve Günlük Yaşam Uygulamaları</p>
+    </header>
+
+    <!-- BÖLÜM 1: 5. HAFTA -->
+    <h2>1. Özel Amaçlı Diyot Çeşitleri ve Günlük Yaşam Kullanımları (5. Hafta)</h2>
+    <p>Standart doğrultucu diyotların yanı sıra yarıiletken katkı maddeleri ve birleşim geometrileri değiştirilerek ışık algılama, frekans ayarı, yüksek hızlı anahtarlama ve osilasyon gibi görevleri üstlenen özel diyotlar üretilir:</p>
+    <ul>
+      <li><strong>LED ve IRED (Işık Yayan Diyotlar):</strong> Doğru polarmada elektron-oyuk birleşimi sırasında açığa çıkan enerji foton olarak yayılır. Çalışma akımları <span class="math">5 mA – 50 mA</span>; eşik gerilimleri Kırmızı için <span class="math">≈ 1,5 V</span>, Sarı için <span class="math">≈ 1,8 V</span>, Yeşil için <span class="math">≈ 2,2 V</span>&#39;tur. GaAs katkılı kızılötesi <strong>IRED</strong> diyotlar TV kumandalarında ve fiber optik haberleşmede kullanılır.</li>
+      <li><strong>Varikap (Değişken Kapasiteli) Diyot:</strong> Ters polarmada geçiş bölgesi genişliği uygulanan ters gerilimle artar ve birleşim kapasitesi ters orantılı olarak azalır (gerilim arttıkça kapasite düşer).</li>
+      <li><strong>Fotodiyot:</strong> Ters polarmada çalışır; mercekle birleşim yüzeyine odaklanan ışık kovalent bağları kopararak ışık şiddetiyle orantılı ters yön akımı üretir.</li>
+      <li><strong>Schottky Diyot:</strong> P tipi bölge yerine N tipi silisyum ve metal (altın, gümüş, platin) birleşiminden oluşur. Azınlık taşıyıcı depolaması olmadığı için anahtarlama hızı çok yüksektir (ör. <span class="math">30 MHz</span> yüksek frekanslı sinyallerde kayıpsız çalışır) ve eşik gerilimi düşüktür (<span class="math">≈ 0,2–0,4 V</span>).</li>
+      <li><strong>Tunnel (Tünel) ve PIN Diyot:</strong> Yoğun katkılı <strong>Tunnel diyot</strong>, <span class="math">V<sub>p</sub></span> ile <span class="math">V<sub>v</sub></span> gerilimleri arasında <em>negatif direnç</em> (gerilim arttıkça akım azalması) göstererek LC osilatörlerde salınımı sürdürür. <strong>PIN diyot</strong> ise P ve N bölgeleri arasındaki saf (intrinsic) katman sayesinde ileri polarmada akımla ayarlanan değişken RF direnci olarak genlik modülasyonunda (AM) görev yapar.</li>
+    </ul>
+
+    <div class="reallife-box">
+      <p><span class="reallife-label">Günlük Yaşam Uygulamaları:</span> Akıllı telefon ekranlarının ortam ışığına göre parlaklık ayarlamasında <strong>fotodiyot</strong>, dijital FM radyo ve uydu alıcılarında kanal frekansını ayarlamada <strong>varikap diyot</strong>, bilgisayar ve telefon hızlı şarj adaptörlerinin yüksek frekanslı anahtarlama katlarında <strong>Schottky diyot</strong>, asansör kapısı emniyet sensörleri ve TV kumandalarında ise <strong>IRED</strong> diyotlar aktif olarak çalışır.</p>
+    </div>
+
+    <figure class="schematic">
+      <svg viewBox="0 0 680 185" role="img">
+        <title>Özel Amaçlı Diyot Çeşitlerinin Devre Sembolleri ve Günlük Yaşam Görevleri</title>
+        <rect x="6" y="6" width="668" height="173" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <!-- 1. LED -->
+        <rect x="16" y="14" width="208" height="74" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="120" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0f2942">1. LED / IRED Diyot</text>
+        <line x1="56" y1="54" x2="100" y2="54" stroke="#0f2942" stroke-width="2"></line>
+        <polygon points="100,43 100,65 122,54" fill="#ef4444" stroke="#0f2942" stroke-width="1.8"></polygon>
+        <line x1="122" y1="43" x2="122" y2="65" stroke="#0f2942" stroke-width="2.2"></line>
+        <line x1="122" y1="54" x2="168" y2="54" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="112" y1="39" x2="124" y2="30" stroke="#b45309" stroke-width="1.8"></line>
+        <polygon points="121,29 127,28 125,34" fill="#b45309"></polygon>
+        <line x1="120" y1="43" x2="132" y2="34" stroke="#b45309" stroke-width="1.8"></line>
+        <polygon points="129,33 135,32 133,38" fill="#b45309"></polygon>
+        <text x="120" y="81" text-anchor="middle" font-size="12" fill="#475569">Gösterge, Ekran, TV Kumandası</text>
+
+        <!-- 2. Fotodiyot -->
+        <rect x="236" y="14" width="208" height="74" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="340" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0f2942">2. Fotodiyot (Ters Polarma)</text>
+        <line x1="276" y1="54" x2="320" y2="54" stroke="#0f2942" stroke-width="2"></line>
+        <polygon points="320,43 320,65 342,54" fill="#0284c7" stroke="#0f2942" stroke-width="1.8"></polygon>
+        <line x1="342" y1="43" x2="342" y2="65" stroke="#0f2942" stroke-width="2.2"></line>
+        <line x1="342" y1="54" x2="388" y2="54" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="346" y1="30" x2="334" y2="40" stroke="#d97706" stroke-width="1.8"></line>
+        <polygon points="333,36 331,42 337,41" fill="#d97706"></polygon>
+        <line x1="355" y1="34" x2="343" y2="44" stroke="#d97706" stroke-width="1.8"></line>
+        <polygon points="342,40 340,46 346,45" fill="#d97706"></polygon>
+        <text x="340" y="81" text-anchor="middle" font-size="12" fill="#475569">Işık Sensörü, Barkod Okuyucu</text>
+
+        <!-- 3. Varikap -->
+        <rect x="456" y="14" width="208" height="74" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="560" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="#0f2942">3. Varikap (Kapasitif) Diyot</text>
+        <line x1="496" y1="54" x2="540" y2="54" stroke="#0f2942" stroke-width="2"></line>
+        <polygon points="540,43 540,65 560,54" fill="#0f2942"></polygon>
+        <line x1="560" y1="43" x2="560" y2="65" stroke="#0369a1" stroke-width="2.4"></line>
+        <line x1="566" y1="43" x2="566" y2="65" stroke="#0369a1" stroke-width="2.4"></line>
+        <line x1="566" y1="54" x2="610" y2="54" stroke="#0f2942" stroke-width="2"></line>
+        <text x="560" y="81" text-anchor="middle" font-size="12" fill="#475569">Radyo / TV Kanal Ayarı (Tuner)</text>
+
+        <!-- 4. Schottky -->
+        <rect x="16" y="98" width="208" height="74" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="120" y="114" text-anchor="middle" font-size="13" font-weight="700" fill="#0f2942">4. Schottky Diyot</text>
+        <line x1="56" y1="138" x2="100" y2="138" stroke="#0f2942" stroke-width="2"></line>
+        <polygon points="100,127 100,149 122,138" fill="#0f2942"></polygon>
+        <path d="M116,127 L122,127 L122,149 L128,149" fill="none" stroke="#b45309" stroke-width="2.2"></path>
+        <line x1="122" y1="138" x2="168" y2="138" stroke="#0f2942" stroke-width="2"></line>
+        <text x="120" y="165" text-anchor="middle" font-size="12" fill="#475569">Hızlı Şarj Adaptörü, SMPS, RF</text>
+
+        <!-- 5. Tunnel -->
+        <rect x="236" y="98" width="208" height="74" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="340" y="114" text-anchor="middle" font-size="13" font-weight="700" fill="#0f2942">5. Tunnel (Tünel) Diyot</text>
+        <line x1="276" y1="138" x2="320" y2="138" stroke="#0f2942" stroke-width="2"></line>
+        <polygon points="320,127 320,149 342,138" fill="#0f2942"></polygon>
+        <path d="M336,127 L342,127 L342,149 L336,149" fill="none" stroke="#0369a1" stroke-width="2.2"></path>
+        <line x1="342" y1="138" x2="388" y2="138" stroke="#0f2942" stroke-width="2"></line>
+        <text x="340" y="165" text-anchor="middle" font-size="12" fill="#475569">LC Osilatör, Mikrodalga Devresi</text>
+
+        <!-- 6. PIN Diyot -->
+        <rect x="456" y="98" width="208" height="74" rx="4" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="560" y="114" text-anchor="middle" font-size="13" font-weight="700" fill="#0f2942">6. PIN Diyot (P – I – N)</text>
+        <rect x="504" y="128" width="36" height="20" fill="#fee2e2" stroke="#991b1b" stroke-width="1.5"></rect>
+        <text x="522" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">P</text>
+        <rect x="540" y="128" width="40" height="20" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"></rect>
+        <text x="560" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">Saf (I)</text>
+        <rect x="580" y="128" width="36" height="20" fill="#e0f2fe" stroke="#0369a1" stroke-width="1.5"></rect>
+        <text x="598" y="142" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">N</text>
+        <text x="560" y="165" text-anchor="middle" font-size="12" fill="#475569">RF Zayıflatıcı, Genlik Modülasyonu</text>
+      </svg>
+      <figcaption>Şekil 1: 5. Hafta kapsamında incelenen özel amaçlı diyotların standart devre sembolleri, yapıları ve kullanım alanları.</figcaption>
+    </figure>
+
+    <!-- BÖLÜM 2: 6. HAFTA -->
+    <h2>2. Diyot Modelleri, Statik Direnç ve AC Devre Hesabı (6. Hafta)</h2>
+    <p>Elektronik devre analizinde amaca göre <strong>DC Model</strong> (çalışma noktasının bulunması) veya <strong>AC Model</strong> (küçük işaret empedansı ve kazanç analizi) seçilir. Silisyum (Si) diyot uçlarındaki gerilim <span class="math">V<sub>T</sub> = 0,7 V</span> eşik değerine ulaşmadan iletime geçmez. Ancak <span class="math">V<sub>T</sub></span> bağımsız bir enerji kaynağı değildir; tek başına gerilim üretmez.</p>
+
+    <div class="formula-strip">
+      <p><strong>DC (Statik) Direnç:</strong> <span class="math">R<sub>dc</sub> = V<sub>D</sub> / I<sub>D</sub></span> (İletim bölgesinde akım arttıkça statik direnç küçülür; kesimde çok büyüktür).</p>
+      <p><strong>AC Devrelerde Eşik Kaybı:</strong> Tepe değeri <span class="math">V<sub>m</sub></span> olan sinüzoidal AC girişte, Si diyotlu yük direnci üzerindeki tepe gerilim <span class="math">V<sub>o_max</sub> = V<sub>m</sub> − 0,7 V</span> olur.</p>
+    </div>
+
+    <div class="reallife-box">
+      <p><span class="reallife-label">Günlük Yaşam Uygulaması (Ters Polarma Koruma Diyodu):</span> Araç çakmaklık adaptörlerinde veya pilli cihazlarda bataryanın yanlışlıkla ters takılması mikroişlemciyi yakabilir. Besleme girişine seri bağlanan bir silisyum koruma diyodu, doğru bağlantıda <span class="math">0,7 V</span> gerilim düşümüyle akımı geçirirken, ters bağlantıda açık devre olarak cihazı korur.</p>
+    </div>
+
+  </div>
+  <footer class="page-footer">
+    <span>NET 115 Temel Elektronik • Hafta 5 – Hafta 6: Özel Diyotlar ve Diyot Modelleri</span>
+    <span>Page 1 of 7</span>
+  </footer>
+</section>
+
+<!-- SAYFA 2: 7, 8 VE 9. HAFTALAR -->
+<section class="page">
+  <div class="page-content">
+
+    <!-- BÖLÜM 3: 7, 8 VE 9. HAFTALAR -->
+    <h2>3. Yarım Dalga, Tam Dalga ve Köprü Tipi Doğrultucular (7, 8 ve 9. Haftalar)</h2>
+    <p>Şehir şebekesinden veya transformatörden alınan alternatif akımı (AC) doğru akıma (DC) dönüştüren devrelere <strong>doğrultucu</strong> denir. AC voltmetreler sinyalin etkin değerini (<span class="math">V<sub>rms</sub></span>) ölçer; tepe değer ise <span class="math">V<sub>m</sub> = V<sub>rms</sub> ⋅ √2 ≈ 1,414 ⋅ V<sub>rms</sub></span> bağıntısıyla bulunur.</p>
+
+    <h3>3.1. Yarım Dalga Doğrultucu (7. Hafta &amp; Deney 5.3)</h3>
+    <p>Tek diyot kullanılır. Pozitif alternansta (<span class="math">0 ≤ t ≤ T/2</span>) diyot doğru polarmada iletime geçer ve girişi yüke aktarır; negatif alternansta (<span class="math">T/2 ≤ t ≤ T</span>) ters polarmada kesime gider (<span class="math">V<sub>o</sub> = 0</span>). Çıkıştaki darbeli DC işaret tek başına hassas cihazlarda kullanılamaz; mutlaka kondansatörlü <strong>filtre devresi</strong> gerekir.</p>
+
+    <h3>3.2. Orta Uçlu ve Köprü Tipi Tam Dalga Doğrultucular (8. Hafta &amp; Deney 5.4 – 5.5)</h3>
+    <p>Tam dalga doğrultucular giriş sinyalinin hem pozitif hem negatif alternansını aynı yönde yüke aktarır; bu nedenle ortalama DC çıkış gerilimi yarım dalganın <strong>2 katıdır</strong>. Profesyonel güç kaynaklarında 4 diyodun tek gövdede birleştirildiği (<span class="math">~</span> AC giriş, <span class="math">+</span> ve <span class="math">−</span> DC çıkış uçlu) <strong>köprü tipi tam dalga doğrultucu</strong> tercih edilir. Orta uçlu transformatör gerektirmediğinden daha küçük, ekonomik ve az ısınan transformatörle yüksek verim sağlar. <em>Laboratuvar Uyarısı (Deney 5.5):</em> Köprü doğrultucuda AC giriş toprağı ile DC çıkış eksisi ortak olmadığından osiloskop ölçümleri tek tek alınmalıdır.</p>
+
+    <div class="formula-strip">
+      <p><strong>Yarım Dalga Ortalama DC:</strong> İdeal: <span class="math">V<sub>o_ort</sub> = V<sub>m</sub> / π = 0,318 ⋅ V<sub>m</sub> = 0,45 ⋅ V<sub>rms</sub></span>  |  Si Diyot: <span class="math">V<sub>o_ort</sub> = 0,318 ⋅ (V<sub>m</sub> − 0,7)</span></p>
+      <p><strong>Tam Dalga (Orta Uçlu) Ortalama DC:</strong> İdeal: <span class="math">V<sub>o_ort</sub> = 2V<sub>m</sub> / π = 0,636 ⋅ V<sub>m</sub> = 0,90 ⋅ V<sub>rms</sub></span>  |  Si Diyot: <span class="math">V<sub>o_ort</sub> = 0,636 ⋅ (V<sub>m</sub> − 0,7)</span></p>
+      <p><strong>Köprü Tipi Tam Dalga Ortalama DC:</strong> Her alternansta <strong>2 diyot</strong> seri iletimde olduğundan toplam düşüm <span class="math">2V<sub>T</sub> = 1,4 V</span>&#39;tur: <span class="math">V<sub>o_ort</sub> = 0,636 ⋅ (V<sub>m</sub> − 2V<sub>T</sub>)</span></p>
+    </div>
+
+    <figure class="schematic">
+      <svg viewBox="0 0 680 185" role="img">
+        <title>Köprü Tipi Tam Dalga Doğrultucu Devre Şeması, Alternans İletim Durumları ve Giriş-Çıkış Dalga Şekilleri</title>
+        <rect x="6" y="6" width="668" height="173" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <!-- Sol: Giriş Sinüs V_i -->
+        <text x="68" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#0f2942">Giriş V<tspan dy="3" font-size="10">i</tspan><tspan dy="-3">(t) (50 Hz)</tspan></text>
+        <line x1="22" y1="92" x2="122" y2="92" stroke="#64748b" stroke-width="1.5"></line>
+        <line x1="28" y1="36" x2="28" y2="148" stroke="#0f2942" stroke-width="1.6"></line>
+        <path d="M28,92 Q50,36 72,92 T116,92" fill="none" stroke="#b45309" stroke-width="2.4"></path>
+        <text x="23" y="46" text-anchor="end" font-size="12" font-weight="700" fill="#b45309">+V<tspan dy="3" font-size="9">m</tspan></text>
+        <text x="23" y="142" text-anchor="end" font-size="12" font-weight="700" fill="#0369a1">−V<tspan dy="3" font-size="9">m</tspan></text>
+        <text x="72" y="106" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">T/2</text>
+        <text x="114" y="106" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">T</text>
+
+        <!-- Orta: Köprü Tipi Doğrultucu -->
+        <text x="310" y="24" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">Köprü Tipi Tam Dalga Doğrultucu</text>
+        <!-- AC Kaynak -->
+        <circle cx="164" cy="92" r="18" fill="#ffffff" stroke="#0f2942" stroke-width="2"></circle>
+        <path d="M154,92 Q159,83 164,92 T174,92" fill="none" stroke="#0369a1" stroke-width="2"></path>
+        <text x="142" y="74" font-size="13" font-weight="700" fill="#b45309">+</text>
+        <text x="142" y="118" font-size="13" font-weight="700" fill="#0369a1">−</text>
+        <!-- Üst ve Alt AC Bağlantı -->
+        <polyline points="164,74 164,42 292,42" fill="none" stroke="#0f2942" stroke-width="2"></polyline>
+        <polyline points="164,110 164,144 292,144" fill="none" stroke="#0f2942" stroke-width="2"></polyline>
+        <!-- Köprü Baklavası -->
+        <polygon points="292,42 352,93 292,144 232,93" fill="none" stroke="#0f2942" stroke-width="2"></polygon>
+        <polygon points="256,66 266,73 266,59" fill="#0369a1" transform="rotate(-40 262 67)"></polygon>
+        <text x="246" y="57" text-anchor="end" font-size="12.5" font-weight="700" fill="#0369a1">D<tspan dy="3" font-size="9.5">1</tspan></text>
+        <polygon points="317,61 327,68 317,75" fill="#b45309" transform="rotate(40 322 68)"></polygon>
+        <text x="336" y="57" text-anchor="start" font-size="12.5" font-weight="700" fill="#b45309">D<tspan dy="3" font-size="9.5">2</tspan></text>
+        <polygon points="257,112 267,119 257,126" fill="#b45309" transform="rotate(40 262 119)"></polygon>
+        <text x="246" y="134" text-anchor="end" font-size="12.5" font-weight="700" fill="#b45309">D<tspan dy="3" font-size="9.5">3</tspan></text>
+        <polygon points="316,118 326,125 326,111" fill="#0369a1" transform="rotate(-40 322 118)"></polygon>
+        <text x="336" y="134" text-anchor="start" font-size="12.5" font-weight="700" fill="#0369a1">D<tspan dy="3" font-size="9.5">4</tspan></text>
+
+        <!-- Yük Direnci R_L -->
+        <line x1="352" y1="93" x2="424" y2="93" stroke="#b91c1c" stroke-width="2.2"></line>
+        <line x1="424" y1="93" x2="424" y2="104" stroke="#b91c1c" stroke-width="2.2"></line>
+        <rect x="415" y="104" width="18" height="36" fill="#ffffff" stroke="#0f2942" stroke-width="2"></rect>
+        <text x="440" y="126" font-size="13" font-weight="700" fill="#0f2942">R<tspan dy="3" font-size="10">L</tspan></text>
+        <text x="406" y="106" font-size="13" font-weight="700" fill="#b91c1c">+</text>
+        <text x="406" y="148" font-size="13" font-weight="700" fill="#0369a1">−</text>
+        <polyline points="424,140 424,160 232,160 232,93" fill="none" stroke="#0369a1" stroke-width="2"></polyline>
+        <text x="310" y="174" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">+Alt: D2,D3 İletimde | −Alt: D1,D4 İletimde</text>
+
+        <!-- Sağ: Çıkış V_o -->
+        <line x1="472" y1="14" x2="472" y2="170" stroke="#cbd5e1" stroke-width="1.5"></line>
+        <text x="576" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#0f2942">Çıkış V<tspan dy="3" font-size="10">o</tspan><tspan dy="-3">(t) (100 Hz)</tspan></text>
+        <line x1="518" y1="36" x2="518" y2="142" stroke="#0f2942" stroke-width="1.8"></line>
+        <line x1="514" y1="142" x2="658" y2="142" stroke="#0f2942" stroke-width="1.8"></line>
+        <path d="M518,142 Q550,36 582,142 Q614,36 646,142" fill="none" stroke="#b91c1c" stroke-width="2.6"></path>
+        <line x1="518" y1="53" x2="650" y2="53" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3"></line>
+        <text x="514" y="57" text-anchor="end" font-size="11.5" font-weight="700" fill="#0f2942">V<tspan dy="2" font-size="9">m</tspan><tspan dy="-2">−1,4V</tspan></text>
+        <line x1="518" y1="86" x2="652" y2="86" stroke="#0369a1" stroke-width="1.8"></line>
+        <text x="514" y="90" text-anchor="end" font-size="12" font-weight="700" fill="#0369a1">V<tspan dy="3" font-size="9">o_ort</tspan></text>
+        <text x="582" y="158" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">T/2</text>
+        <text x="646" y="158" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">T</text>
+      </svg>
+      <figcaption>Şekil 2: Köprü tipi tam dalga doğrultucu devresi, alternanslara göre iletime giren diyot çiftleri ve 100 Hz çıkış dalga şekli.</figcaption>
+    </figure>
+
+    <div class="reallife-box">
+      <p><span class="reallife-label">Günlük Yaşam Uygulaması (Telefon/Laptop Adaptörü ve Otomobil Alternatörü):</span> Ev prizindeki <span class="math">220 V AC / 50 Hz</span> şebeke gerilimi önce düşürücü transformatörden, ardından <strong>köprü tipi tam dalga doğrultucudan</strong> geçirilerek <span class="math">100 Hz</span> darbeli DC&#39;ye çevrilir ve paralel filtre kondansatörü ile düzleştirilerek telefon bataryasını şarj eder. Benzer biçimde otomobil alternatörünün ürettiği AC elektrik de köprü diyot tablasıyla DC&#39;ye dönüştürülerek aküyü besler.</p>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 24%;">Karşılaştırma Ölçütü</th>
+          <th style="width: 25%;">Yarım Dalga Doğrultucu</th>
+          <th style="width: 25%;">Orta Uçlu Tam Dalga</th>
+          <th style="width: 26%;">Köprü Tipi Tam Dalga</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Kullanılan Diyot Sayısı</strong></td>
+          <td>1 adet</td>
+          <td>2 adet (Orta uçlu trafo)</td>
+          <td>4 adet (Tek gövde köprü)</td>
+        </tr>
+        <tr>
+          <td><strong>İletimdeki Diyot / Alternans</strong></td>
+          <td>Yalnızca pozitifte 1 diyot</td>
+          <td>Her alternansta 1 diyot</td>
+          <td>Her alternansta 2 diyot seri</td>
+        </tr>
+        <tr>
+          <td><strong>Ortalama DC Gerilim (Si)</strong></td>
+          <td><span class="math">0,318 ⋅ (V<sub>m</sub> − 0,7)</span></td>
+          <td><span class="math">0,636 ⋅ (V<sub>m</sub> − 0,7)</span></td>
+          <td><span class="math">0,636 ⋅ (V<sub>m</sub> − 1,4)</span></td>
+        </tr>
+        <tr>
+          <td><strong>Çıkış Dalgalanma Frekansı</strong></td>
+          <td><span class="math">f<sub>çıkış</sub> = f<sub>giriş</sub> (50 Hz)</span></td>
+          <td><span class="math">f<sub>çıkış</sub> = 2 ⋅ f<sub>giriş</sub> (100 Hz)</span></td>
+          <td><span class="math">f<sub>çıkış</sub> = 2 ⋅ f<sub>giriş</sub> (100 Hz)</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+  </div>
+  <footer class="page-footer">
+    <span>NET 115 Temel Elektronik • Hafta 7 – Hafta 9: Yarım Dalga, Tam Dalga ve Köprü Doğrultucular</span>
+    <span>Page 2 of 7</span>
+  </footer>
+</section>
+
+<!-- SAYFA 3: 10. HAFTA VE 11. HAFTA -->
+<section class="page">
+  <div class="page-content">
+
+    <!-- BÖLÜM 4: 10. HAFTA -->
+    <h2>4. Kırpıcı (Clipper) Devreler ve Günlük Yaşam Uygulamaları (10. Hafta)</h2>
+    <p>Girişine uygulanan alternatif sinyalin belirli bir gerilim seviyesinin üstünde veya altında kalan kısmını kesip (kırpıp) kalan bölümünü çıkışa aktaran devrelere <strong>kırpıcı devreler</strong> denir:</p>
+    <ul>
+      <li><strong>Seri Kırpıcılar:</strong> Diyot yüke seri bağlıdır. Diyot iletimdeyken giriş sinyali çıkışa geçer; kesimdeyken çıkış sıfır (<span class="math">V<sub>o</sub> = 0 V</span>) olur. Diyoda seri bir <span class="math">E</span> DC kaynağı bağlanırsa (polarmalı seri kırpıcı), silisyum diyot yalnızca <span class="math">V<sub>i</sub> &gt; E + 0,7 V</span> koşulunda iletime geçer ve çıkışta <span class="math">V<sub>o</sub> = V<sub>i</sub> − E − 0,7 V</span> görülür.</li>
+      <li><strong>Paralel Kırpıcılar:</strong> Diyot yüke paralel bağlıdır. Diyot kesimdeyken giriş sinyali yüke aktarılır (<span class="math">V<sub>o</sub> ≈ V<sub>i</sub></span>); iletime geçtiği anda ise çıkış gerilimi diyot kolunun gerilimine (<span class="math">±E ± 0,7 V</span>) sabitlenir ve fazlası kırpılır.</li>
+      <li><strong>Çift Yönlü (Kombinasyon) Kırpıcı:</strong> Ters yönlü iki paralel diyot kolu kullanılarak sinyalin hem pozitif hem negatif tepe noktaları belirlenen eşiklerde kırpılır.</li>
+    </ul>
+
+    <figure class="schematic">
+      <svg viewBox="0 0 680 185" role="img">
+        <title>DC Kaynaklı Seri Kırpıcı ve Çift Yönlü Paralel Kırpıcı Devre Şemaları ile Dalga Şekilleri</title>
+        <rect x="6" y="6" width="668" height="173" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <!-- Sol Panel: DC Kaynaklı Seri Kırpıcı -->
+        <text x="172" y="23" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">(a) DC Kaynaklı Seri Kırpıcı</text>
+        <text x="26" y="54" font-size="13" font-weight="700" fill="#b45309">+</text>
+        <text x="22" y="76" font-size="13.5" font-weight="700" fill="#0f2942">V<tspan dy="3" font-size="10">i</tspan></text>
+        <text x="26" y="102" font-size="13" font-weight="700" fill="#0369a1">−</text>
+        <line x1="40" y1="50" x2="72" y2="50" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="72" y1="38" x2="72" y2="62" stroke="#0f2942" stroke-width="2.4"></line>
+        <line x1="80" y1="43" x2="80" y2="57" stroke="#0f2942" stroke-width="3.4"></line>
+        <text x="76" y="32" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">E</text>
+        <line x1="80" y1="50" x2="108" y2="50" stroke="#0f2942" stroke-width="2"></line>
+        <polygon points="108,40 108,60 126,50" fill="#0f2942"></polygon>
+        <line x1="126" y1="40" x2="126" y2="60" stroke="#0f2942" stroke-width="2.2"></line>
+        <text x="117" y="32" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f2942">D</text>
+        <line x1="126" y1="50" x2="168" y2="50" stroke="#0f2942" stroke-width="2"></line>
+        <rect x="160" y="60" width="16" height="32" fill="#ffffff" stroke="#0f2942" stroke-width="1.8"></rect>
+        <line x1="168" y1="50" x2="168" y2="60" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="168" y1="92" x2="168" y2="102" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="40" y1="102" x2="168" y2="102" stroke="#0f2942" stroke-width="2"></line>
+        <text x="184" y="80" font-size="13" font-weight="700" fill="#0369a1">V<tspan dy="3" font-size="10">o</tspan></text>
+        <line x1="34" y1="146" x2="178" y2="146" stroke="#64748b" stroke-width="1.4"></line>
+        <line x1="42" y1="114" x2="42" y2="172" stroke="#0f2942" stroke-width="1.6"></line>
+        <path d="M42,146 Q74,106 106,146 T170,146" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="3,2"></path>
+        <line x1="42" y1="132" x2="170" y2="132" stroke="#b45309" stroke-width="1.2" stroke-dasharray="2,2"></line>
+        <text x="38" y="135" text-anchor="end" font-size="11.5" font-weight="700" fill="#b45309">E</text>
+        <path d="M42,146 L55,146 Q74,122 93,146 L170,146" fill="none" stroke="#0369a1" stroke-width="2.6"></path>
+        <text x="258" y="82" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">V<tspan dy="2" font-size="9">i</tspan><tspan dy="-2"> &gt; E + 0,7V</tspan></text>
+        <text x="258" y="100" text-anchor="middle" font-size="12" font-weight="700" fill="#0f2942">V<tspan dy="2" font-size="9">o</tspan><tspan dy="-2"> = V</tspan><tspan dy="2" font-size="9">i</tspan><tspan dy="-2"> − E − 0,7</tspan></text>
+        <text x="258" y="150" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">Kırpılmış Çıkış V<tspan dy="2" font-size="9">o</tspan><tspan dy="-2">(t)</tspan></text>
+
+        <!-- Sağ Panel: Çift Yönlü Paralel Kırpıcı -->
+        <line x1="334" y1="14" x2="334" y2="170" stroke="#cbd5e1" stroke-width="1.5"></line>
+        <text x="506" y="23" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">(b) Çift Yönlü Paralel Kırpıcı</text>
+        <text x="352" y="76" font-size="13.5" font-weight="700" fill="#0f2942">V<tspan dy="3" font-size="10">i</tspan></text>
+        <line x1="368" y1="48" x2="394" y2="48" stroke="#0f2942" stroke-width="2"></line>
+        <rect x="394" y="41" width="38" height="14" fill="#ffffff" stroke="#0f2942" stroke-width="1.8"></rect>
+        <text x="413" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#0f2942">R</text>
+        <line x1="432" y1="48" x2="528" y2="48" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="458" y1="48" x2="458" y2="58" stroke="#0f2942" stroke-width="1.8"></line>
+        <polygon points="450,58 466,58 458,72" fill="#b91c1c"></polygon>
+        <line x1="450" y1="72" x2="466" y2="72" stroke="#b91c1c" stroke-width="2"></line>
+        <line x1="458" y1="72" x2="458" y2="82" stroke="#0f2942" stroke-width="1.8"></line>
+        <line x1="448" y1="82" x2="468" y2="82" stroke="#0f2942" stroke-width="2.2"></line>
+        <line x1="452" y1="88" x2="464" y2="88" stroke="#0f2942" stroke-width="3"></line>
+        <line x1="458" y1="88" x2="458" y2="102" stroke="#0f2942" stroke-width="1.8"></line>
+        <text x="444" y="88" text-anchor="end" font-size="11.5" font-weight="700" fill="#b91c1c">V<tspan dy="2" font-size="9">1</tspan></text>
+        <line x1="502" y1="48" x2="502" y2="58" stroke="#0f2942" stroke-width="1.8"></line>
+        <line x1="494" y1="58" x2="510" y2="58" stroke="#0369a1" stroke-width="2"></line>
+        <polygon points="494,72 510,72 502,58" fill="#0369a1"></polygon>
+        <line x1="502" y1="72" x2="502" y2="82" stroke="#0f2942" stroke-width="1.8"></line>
+        <line x1="496" y1="82" x2="508" y2="82" stroke="#0f2942" stroke-width="3"></line>
+        <line x1="492" y1="88" x2="512" y2="88" stroke="#0f2942" stroke-width="2.2"></line>
+        <line x1="502" y1="88" x2="502" y2="102" stroke="#0f2942" stroke-width="1.8"></line>
+        <text x="514" y="88" text-anchor="start" font-size="11.5" font-weight="700" fill="#0369a1">V<tspan dy="2" font-size="9">2</tspan></text>
+        <line x1="368" y1="102" x2="528" y2="102" stroke="#0f2942" stroke-width="2"></line>
+        <text x="534" y="78" font-size="13" font-weight="700" fill="#0f2942">V<tspan dy="3" font-size="10">o</tspan></text>
+
+        <line x1="366" y1="144" x2="652" y2="144" stroke="#64748b" stroke-width="1.4"></line>
+        <line x1="378" y1="112" x2="378" y2="174" stroke="#0f2942" stroke-width="1.6"></line>
+        <path d="M378,144 Q414,104 450,144 T522,144 Q558,104 594,144 T650,144" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="3,2"></path>
+        <path d="M378,144 L394,126 L434,126 L466,162 L506,162 L538,126 L578,126 L610,162 L642,162" fill="none" stroke="#b91c1c" stroke-width="2.5"></path>
+        <text x="374" y="128" text-anchor="end" font-size="11" font-weight="700" fill="#b91c1c">+V<tspan dy="2" font-size="8.5">1</tspan><tspan dy="-2">+0,7</tspan></text>
+        <text x="374" y="165" text-anchor="end" font-size="11" font-weight="700" fill="#0369a1">−V<tspan dy="2" font-size="8.5">2</tspan><tspan dy="-2">−0,7</tspan></text>
+      </svg>
+      <figcaption>Şekil 3: (a) DC kaynaklı seri kırpıcı devresi ve (b) Çift yönlü paralel kırpıcı devresi ile çıkış gerilimi dalga şekilleri.</figcaption>
+    </figure>
+
+    <div class="reallife-box">
+      <p><span class="reallife-label">Günlük Yaşam Uygulaması (Mikrodenetleyici Giriş Koruması ve Ses Sistemleri):</span> Arduino ve endüstriyel PLC kartlarının sensör giriş pinleri en fazla <span class="math">3,3 V</span> veya <span class="math">5 V</span> gerilime dayanır. Sensör hattından gelebilecek ani yüksek gerilim darbelerini kırparak işlemciyi yanmaktan korumak için giriş pinlerine <strong>çift yönlü paralel kırpıcı diyotlar</strong> bağlanır; ayrıca ses amfilerinde hoparlörleri aşırı genlikli sinyallerden korumak için kullanılır.</p>
+    </div>
+
+    <!-- BÖLÜM 5: 11. HAFTA -->
+    <h2>5. Kenetleme (Clamper / DC Seviye Öteleyici) Devreleri (11. Hafta)</h2>
+    <p>Giriş sinyalinin tepeden tepeye genliğini (<span class="math">V<sub>pp</sub></span>) ve dalga formunu bozmadan, alt veya üst tepe noktasını belirli bir <strong>DC gerilim seviyesine öteleyen</strong> devrelere <strong>kenetleme devreleri</strong> denir. Kondansatör (<span class="math">C</span>), diyot (<span class="math">D</span>) ve yük direncinden (<span class="math">R</span>) oluşur. Devredeki <strong>diyodun yönü çıkışın kayma yönünü belirler</strong> (diyot yukarı bakıyorsa <em>pozitif kenetleyici</em>, aşağı bakıyorsa <em>negatif kenetleyici</em>dir).</p>
+
+    <div class="formula-strip">
+      <p><strong>Kenetleme Analizi Temel Kuralı:</strong> Analize mutlaka <strong>diyodun iletimde olduğu (kondansatörün şarj olduğu)</strong> alternanstan başlanmalıdır; aksi hâlde kondansatör gerilimi (<span class="math">V<sub>C</sub></span>) bilinmediği için çıkış hesaplanamaz. Ayrıca diyot kesimdeyken kondansatörün boşalmaması için zaman sabiti <span class="math">τ = R ⋅ C ≫ T/2</span> seçilir.</p>
+    </div>
+
+    <figure class="schematic">
+      <svg viewBox="0 0 680 185" role="img">
+        <title>Pozitif Kenetleyici Devre Şeması ve Giriş-Çıkış Dalga Şekillerinin DC Seviye Ötelemesi</title>
+        <rect x="6" y="6" width="668" height="173" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="152" y="24" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">Pozitif Kenetleyici Devresi</text>
+        <text x="24" y="64" font-size="13" font-weight="700" fill="#b45309">+</text>
+        <text x="20" y="96" font-size="13.5" font-weight="700" fill="#0f2942">V<tspan dy="3" font-size="10">i</tspan></text>
+        <text x="24" y="132" font-size="13" font-weight="700" fill="#0369a1">−</text>
+        <line x1="40" y1="60" x2="94" y2="60" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="94" y1="44" x2="94" y2="76" stroke="#0369a1" stroke-width="3"></line>
+        <line x1="104" y1="44" x2="104" y2="76" stroke="#0369a1" stroke-width="3"></line>
+        <text x="99" y="37" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">C</text>
+        <text x="84" y="54" font-size="12" font-weight="700" fill="#0369a1">−</text>
+        <text x="110" y="54" font-size="12" font-weight="700" fill="#b45309">+</text>
+        <text x="99" y="91" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">V<tspan dy="2" font-size="9">C</tspan><tspan dy="-2">=V</tspan><tspan dy="2" font-size="9">m</tspan><tspan dy="-2">−0,7</tspan></text>
+        <line x1="104" y1="60" x2="236" y2="60" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="164" y1="60" x2="164" y2="82" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="154" y1="82" x2="174" y2="82" stroke="#b91c1c" stroke-width="2.2"></line>
+        <polygon points="154,102 174,102 164,82" fill="#b91c1c"></polygon>
+        <line x1="164" y1="102" x2="164" y2="132" stroke="#0f2942" stroke-width="2"></line>
+        <text x="148" y="98" text-anchor="end" font-size="13" font-weight="700" fill="#b91c1c">D</text>
+        <line x1="236" y1="60" x2="236" y2="78" stroke="#0f2942" stroke-width="2"></line>
+        <rect x="228" y="78" width="16" height="36" fill="#ffffff" stroke="#0f2942" stroke-width="1.8"></rect>
+        <line x1="236" y1="114" x2="236" y2="132" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="40" y1="132" x2="236" y2="132" stroke="#0f2942" stroke-width="2"></line>
+        <text x="250" y="100" font-size="13" font-weight="700" fill="#0f2942">R</text>
+        <text x="268" y="100" font-size="13.5" font-weight="700" fill="#0369a1">V<tspan dy="3" font-size="10">o</tspan></text>
+        <text x="152" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">1. Adım: Negatif alternansta D iletimde → C şarj olur</text>
+
+        <line x1="308" y1="14" x2="308" y2="170" stroke="#cbd5e1" stroke-width="1.5"></line>
+        <text x="492" y="24" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">Giriş V<tspan dy="3" font-size="10">i</tspan><tspan dy="-3">(t) ve Yukarı Ötelenmiş Çıkış V</tspan><tspan dy="3" font-size="10">o</tspan><tspan dy="-3">(t)</tspan></text>
+        <line x1="348" y1="106" x2="478" y2="106" stroke="#64748b" stroke-width="1.5"></line>
+        <line x1="358" y1="62" x2="358" y2="152" stroke="#0f2942" stroke-width="1.6"></line>
+        <path d="M358,106 Q386,62 414,106 T470,106" fill="none" stroke="#b45309" stroke-width="2.4"></path>
+        <text x="353" y="74" text-anchor="end" font-size="12" font-weight="700" fill="#b45309">+V<tspan dy="2" font-size="9">m</tspan></text>
+        <text x="353" y="144" text-anchor="end" font-size="12" font-weight="700" fill="#b45309">−V<tspan dy="2" font-size="9">m</tspan></text>
+        <text x="414" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">Giriş (0 V Merkezli)</text>
+
+        <line x1="484" y1="106" x2="508" y2="106" stroke="#0369a1" stroke-width="2.5"></line>
+        <polygon points="506,101 516,106 506,111" fill="#0369a1"></polygon>
+
+        <line x1="548" y1="138" x2="664" y2="138" stroke="#64748b" stroke-width="1.5"></line>
+        <line x1="556" y1="42" x2="556" y2="154" stroke="#0f2942" stroke-width="1.6"></line>
+        <path d="M556,92 Q582,42 608,92 T660,92" fill="none" stroke="#0369a1" stroke-width="2.6"></path>
+        <line x1="556" y1="92" x2="660" y2="92" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,2"></line>
+        <text x="552" y="54" text-anchor="end" font-size="11.5" font-weight="700" fill="#0369a1">2V<tspan dy="2" font-size="8.5">m</tspan><tspan dy="-2">−0,7</tspan></text>
+        <text x="552" y="95" text-anchor="end" font-size="11.5" font-weight="700" fill="#475569">V<tspan dy="2" font-size="8.5">m</tspan><tspan dy="-2">−0,7</tspan></text>
+        <text x="552" y="148" text-anchor="end" font-size="11.5" font-weight="700" fill="#b91c1c">−0,7V</text>
+        <text x="608" y="166" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">Çıkış (DC Ötelenmiş)</text>
+      </svg>
+      <figcaption>Şekil 4: Pozitif kenetleyici devresi ve giriş işaretinin genliği değişmeden pozitif DC seviyeye ötelenmesi.</figcaption>
+    </figure>
+
+    <div class="reallife-box">
+      <p><span class="reallife-label">Günlük Yaşam Uygulaması (Televizyon/Monitör Video Sinyali Siyah Seviyesi Sabitleme):</span> Analog video ve kamera sinyalleri ara kat kondansatörlerinden geçerken ortalama DC bileşenini kaybeder ve ekrandaki karanlık sahneler soluk griye döner. Alıcılardaki <strong>kenetleme (DC restorer) devreleri</strong>, senkronizasyon darbelerinin tabanını sabit bir DC referansa kenetleyerek siyah rengin her sahnede gerçek siyah kalmasını sağlar.</p>
+    </div>
+
+  </div>
+  <footer class="page-footer">
+    <span>NET 115 Temel Elektronik • Hafta 10 – Hafta 11: Kırpıcı ve Kenetleme Devreleri</span>
+    <span>Page 3 of 7</span>
+  </footer>
+</section>
+
+<!-- SAYFA 4: ÇÖZÜMLÜ PROBLEMLER (SORU 1 VE SORU 2) -->
+<section class="page">
+  <div class="page-content">
+
+    <!-- BÖLÜM 6: ÇÖZÜMLÜ PROBLEMLER -->
+    <h2>6. Sınav ve Laboratuvar Tipi Çözümlü Problemler (Hafta 6 – Hafta 11)</h2>
+
+    <!-- SORU 1 -->
+    <h3 class="question-heading">Soru 1: Diyot Karakteristik Eğrisinden DC (Statik) Direnç Hesabı (6. Hafta)</h3>
+    <p class="question-meta">Konu: Diyot Modelleri • Akım-Gerilim (I<sub>D</sub> – V<sub>D</sub>) Karakteristik Grafiği</p>
+    <p>Aşağıda akım-gerilim karakteristik eğrisi verilen bir silisyum diyodun <strong>(a)</strong> <span class="math">I<sub>D</sub> = 2 mA</span>, <strong>(b)</strong> <span class="math">I<sub>D</sub> = 20 mA</span> ileri yön çalışma noktalarındaki ve <strong>(c)</strong> <span class="math">V<sub>D</sub> = −10 V</span> ters polarma bölgesindeki DC (statik) direnç değerlerini hesaplayınız.</p>
+
+    <figure class="schematic">
+      <svg viewBox="0 0 680 185" role="img">
+        <title>Soru 1: Silisyum Diyot Akım-Gerilim Karakteristik Eğrisi ve Statik Direnç Noktaları</title>
+        <rect x="6" y="6" width="668" height="173" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="340" y="23" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">Silisyum Diyot Akım-Gerilim (I<tspan dy="3" font-size="10">D</tspan><tspan dy="-3"> – V</tspan><tspan dy="3" font-size="10">D</tspan><tspan dy="-3">) Karakteristik Eğrisi</tspan></text>
+        <line x1="110" y1="128" x2="620" y2="128" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="360" y1="34" x2="360" y2="168" stroke="#0f2942" stroke-width="2"></line>
+        <text x="628" y="132" font-size="13" font-weight="700" fill="#0f2942">V<tspan dy="3" font-size="10">D</tspan><tspan dy="-3"> (V)</tspan></text>
+        <text x="368" y="44" font-size="13" font-weight="700" fill="#0f2942">I<tspan dy="3" font-size="10">D</tspan><tspan dy="-3"> (mA)</tspan></text>
+        <path d="M140,136 L360,128 L440,126 Q490,124 510,104 L548,48" fill="none" stroke="#0369a1" stroke-width="2.8"></path>
+        <line x1="360" y1="54" x2="544" y2="54" stroke="#b45309" stroke-width="1.3" stroke-dasharray="4,3"></line>
+        <line x1="544" y1="54" x2="544" y2="128" stroke="#b45309" stroke-width="1.3" stroke-dasharray="4,3"></line>
+        <circle cx="544" cy="54" r="5" fill="#b45309"></circle>
+        <text x="352" y="58" text-anchor="end" font-size="12.5" font-weight="700" fill="#b45309">20 mA</text>
+        <text x="544" y="144" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">0,8 V</text>
+        <line x1="360" y1="104" x2="510" y2="104" stroke="#15803d" stroke-width="1.3" stroke-dasharray="4,3"></line>
+        <line x1="510" y1="104" x2="510" y2="128" stroke="#15803d" stroke-width="1.3" stroke-dasharray="4,3"></line>
+        <circle cx="510" cy="104" r="5" fill="#15803d"></circle>
+        <text x="352" y="108" text-anchor="end" font-size="12.5" font-weight="700" fill="#15803d">2 mA</text>
+        <text x="502" y="144" text-anchor="middle" font-size="12.5" font-weight="700" fill="#15803d">0,5 V</text>
+        <line x1="160" y1="128" x2="160" y2="135" stroke="#b91c1c" stroke-width="1.4"></line>
+        <circle cx="160" cy="135" r="5" fill="#b91c1c"></circle>
+        <text x="160" y="120" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b91c1c">−10 V</text>
+        <text x="235" y="156" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b91c1c">I<tspan dy="2" font-size="9.5">D</tspan><tspan dy="-2"> = −1 μA (Sızıntı Akımı)</tspan></text>
+      </svg>
+      <figcaption>Şekil 5: Silisyum diyodun ileri ve ters polarma çalışma noktaları (6. Hafta örnek problemi).</figcaption>
+    </figure>
+
+    <div class="solution-box">
+      <p><span class="solution-label">Çözüm:</span> Statik direnç bağıntısından (<span class="math">R<sub>dc</sub> = V<sub>D</sub> / I<sub>D</sub></span>):<br>
+      <strong>(a)</strong> <span class="math">I<sub>D</sub> = 2 mA</span> iken <span class="math">V<sub>D</sub> = 0,5 V ⇒ R<sub>dc</sub> = 0,5 V / (2 × 10<sup>−3</sup> A) = 250 Ω</span>.<br>
+      <strong>(b)</strong> <span class="math">I<sub>D</sub> = 20 mA</span> iken <span class="math">V<sub>D</sub> = 0,8 V ⇒ R<sub>dc</sub> = 0,8 V / (20 × 10<sup>−3</sup> A) = 40 Ω</span> (akım arttıkça diyot direnci düşmüştür).<br>
+      <strong>(c)</strong> Ters polarmada <span class="math">V<sub>D</sub> = −10 V</span> iken <span class="math">I<sub>D</sub> = −1 μA ⇒ R<sub>dc</sub> = (−10 V) / (−1 × 10<sup>−6</sup> A) = 10 MΩ</span> (açık devreye yakın çok yüksek direnç).</p>
+    </div>
+
+    <!-- SORU 2 -->
+    <h3 class="question-heading">Soru 2: Yarım Dalga Doğrultucu Devrede Tepe ve Ortalama DC Hesabı (7. Hafta)</h3>
+    <p class="question-meta">Konu: Yarım Dalga Doğrultucu • Etkin Değer (V<sub>rms</sub>) ve Silisyum Diyot Eşik Düşümü</p>
+    <p>Çıkış uçlarında AC voltmetre ile etkin değeri <span class="math">V<sub>rms</sub> = 24 V</span> ölçülen bir transformatörün sekonderine silisyum diyotlu (<span class="math">V<sub>T</sub> = 0,7 V</span>) yarım dalga doğrultucu ve <span class="math">R = 10 Ω</span> yük direnci bağlanmıştır. <strong>(a)</strong> Girişin tepe gerilimini (<span class="math">V<sub>m</sub></span>) ve yük direnci uçlarındaki maksimum gerilimi (<span class="math">V<sub>o_max</sub></span>) bulunuz. <strong>(b)</strong> Yük üzerindeki ortalama DC gerilimi (<span class="math">V<sub>o_ort</sub></span>) ve ortalama yük akımını (<span class="math">I<sub>o_ort</sub></span>) hesaplayınız.</p>
+
+    <figure class="schematic">
+      <svg viewBox="0 0 680 185" role="img">
+        <title>Soru 2: Yarım Dalga Doğrultucu Devre Şeması ve Çıkış Dalga Şekli Grafiği</title>
+        <rect x="6" y="6" width="668" height="173" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="165" y="24" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">Yarım Dalga Doğrultucu Devresi</text>
+        <circle cx="66" cy="94" r="22" fill="#ffffff" stroke="#0f2942" stroke-width="2"></circle>
+        <path d="M54,94 Q60,84 66,94 T78,94" fill="none" stroke="#0369a1" stroke-width="2"></path>
+        <text x="66" y="132" text-anchor="middle" font-size="13" font-weight="700" fill="#0f2942">V<tspan dy="3" font-size="10">rms</tspan><tspan dy="-3"> = 24 V</tspan></text>
+        <line x1="66" y1="72" x2="66" y2="48" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="66" y1="48" x2="146" y2="48" stroke="#0f2942" stroke-width="2"></line>
+        <polygon points="146,37 146,59 168,48" fill="#b45309" stroke="#0f2942" stroke-width="1.8"></polygon>
+        <line x1="168" y1="37" x2="168" y2="59" stroke="#0f2942" stroke-width="2.2"></line>
+        <text x="157" y="31" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">Si (0,7 V)</text>
+        <line x1="168" y1="48" x2="254" y2="48" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="254" y1="48" x2="254" y2="68" stroke="#0f2942" stroke-width="2"></line>
+        <rect x="244" y="68" width="20" height="50" fill="#ffffff" stroke="#0369a1" stroke-width="2"></rect>
+        <text x="272" y="92" font-size="13" font-weight="700" fill="#0f2942">R = 10 Ω</text>
+        <text x="272" y="110" font-size="12.5" font-weight="700" fill="#0369a1">V<tspan dy="3" font-size="9.5">o_ort</tspan><tspan dy="-3"> = ?</tspan></text>
+        <line x1="254" y1="118" x2="254" y2="148" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="66" y1="116" x2="66" y2="148" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="66" y1="148" x2="254" y2="148" stroke="#0f2942" stroke-width="2"></line>
+
+        <line x1="346" y1="14" x2="346" y2="170" stroke="#cbd5e1" stroke-width="1.5"></line>
+        <text x="512" y="24" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">Yük Üzerindeki Çıkış Gerilimi V<tspan dy="3" font-size="10">o</tspan><tspan dy="-3">(t)</tspan></text>
+        <line x1="414" y1="142" x2="652" y2="142" stroke="#0f2942" stroke-width="1.8"></line>
+        <line x1="422" y1="36" x2="422" y2="152" stroke="#0f2942" stroke-width="1.8"></line>
+        <path d="M422,142 Q472,36 522,142 L622,142" fill="none" stroke="#0369a1" stroke-width="2.8"></path>
+        <line x1="422" y1="53" x2="644" y2="53" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3"></line>
+        <text x="416" y="57" text-anchor="end" font-size="12" font-weight="700" fill="#0f2942">33,24 V</text>
+        <line x1="422" y1="112" x2="644" y2="112" stroke="#b45309" stroke-width="1.8"></line>
+        <text x="416" y="116" text-anchor="end" font-size="12" font-weight="700" fill="#b45309">10,57 V</text>
+        <text x="522" y="158" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">T/2</text>
+        <text x="622" y="158" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">T</text>
+        <text x="572" y="132" text-anchor="middle" font-size="12" font-weight="700" fill="#b91c1c">Diyot Kesimde (0 V)</text>
+      </svg>
+      <figcaption>Şekil 6: 24 V AC etkin değerli transformatörle beslenen silisyum diyotlu yarım dalga doğrultucu devresi.</figcaption>
+    </figure>
+
+    <div class="solution-box">
+      <p><span class="solution-label">Çözüm:</span> <strong>(a)</strong> Giriş geriliminin tepe değeri <span class="math">V<sub>m</sub> = V<sub>rms</sub> ⋅ √2 = 24 × 1,414 = 33,94 V</span> bulunur. Silisyum diyot üzerinde <span class="math">0,7 V</span> harcandığından yük üzerindeki maksimum gerilim <span class="math">V<sub>o_max</sub> = 33,94 − 0,7 = 33,24 V</span>&#39;tur.</p>
+      <p><strong>(b)</strong> Ortalama DC çıkış gerilimi <span class="math">V<sub>o_ort</sub> = 0,318 ⋅ (V<sub>m</sub> − 0,7) = 0,318 × 33,24 = 10,57 V</span> ve ortalama yük akımı <span class="math">I<sub>o_ort</sub> = V<sub>o_ort</sub> / R = 10,57 / 10 = 1,057 A</span> elde edilir.</p>
+    </div>
+
+  </div>
+  <footer class="page-footer">
+    <span>NET 115 Temel Elektronik • Çözümlü Problemler (Hafta 6 – Hafta 7)</span>
+    <span>Page 4 of 7</span>
+  </footer>
+</section>
+
+<!-- SAYFA 5: ÇÖZÜMLÜ PROBLEMLER (SORU 3 VE SORU 4) -->
+<section class="page">
+  <div class="page-content">
+
+    <!-- SORU 3 -->
+    <h3 class="question-heading">Soru 3: Köprü Tipi Tam Dalga Doğrultucu Güç Kaynağı Analizi (8 ve 9. Hafta)</h3>
+    <p class="question-meta">Konu: Köprü Tipi Doğrultucu • İki Diyot Gerilim Düşümü ve Ortalama Çıkış</p>
+    <p>Sekonder çıkışında etkin gerilimi <span class="math">V<sub>rms</sub> = 12 V</span> olan bir transformatöre 4 adet silisyum diyottan (<span class="math">V<sub>T</sub> = 0,7 V</span>) oluşan köprü tipi tam dalga doğrultucu ve <span class="math">R<sub>L</sub> = 100 Ω</span> yük direnci bağlanmıştır. <strong>(a)</strong> Yük üzerindeki tepe gerilimi (<span class="math">V<sub>o_max</sub></span>) hesaplayınız. <strong>(b)</strong> Ortalama DC çıkış gerilimini (<span class="math">V<sub>o_ort</sub></span>) ve yükten geçen ortalama akımı (<span class="math">I<sub>o_ort</sub></span>) bulunuz.</p>
+
+    <figure class="schematic">
+      <svg viewBox="0 0 680 185" role="img">
+        <title>Soru 3: 12 V AC Köprü Tipi Tam Dalga Doğrultucu ve Çıkış Grafiği</title>
+        <rect x="6" y="6" width="668" height="173" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="176" y="23" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">12 V AC Köprü Doğrultucu Devresi</text>
+        <circle cx="56" cy="92" r="20" fill="#ffffff" stroke="#0f2942" stroke-width="2"></circle>
+        <text x="56" y="96" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0369a1">12 V~</text>
+        <polyline points="56,72 56,42 176,42" fill="none" stroke="#0f2942" stroke-width="2"></polyline>
+        <polyline points="56,112 56,144 176,144" fill="none" stroke="#0f2942" stroke-width="2"></polyline>
+        <polygon points="176,42 232,93 176,144 120,93" fill="#ffffff" stroke="#0f2942" stroke-width="2"></polygon>
+        <text x="176" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">4 × Si Diyot</text>
+        <text x="176" y="106" text-anchor="middle" font-size="11.5" font-weight="600" fill="#475569">(2V<tspan dy="2" font-size="9">T</tspan><tspan dy="-2"> = 1,4 V)</tspan></text>
+        <line x1="232" y1="93" x2="296" y2="93" stroke="#b91c1c" stroke-width="2"></line>
+        <rect x="288" y="102" width="16" height="36" fill="#ffffff" stroke="#0369a1" stroke-width="2"></rect>
+        <line x1="296" y1="93" x2="296" y2="102" stroke="#b91c1c" stroke-width="2"></line>
+        <line x1="296" y1="138" x2="296" y2="158" stroke="#0369a1" stroke-width="2"></line>
+        <polyline points="296,158 120,158 120,93" fill="none" stroke="#0369a1" stroke-width="2"></polyline>
+        <text x="310" y="122" font-size="12.5" font-weight="700" fill="#0f2942">100 Ω</text>
+
+        <line x1="364" y1="14" x2="364" y2="170" stroke="#cbd5e1" stroke-width="1.5"></line>
+        <text x="520" y="23" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">Tam Dalga Doğrultulmuş Çıkış V<tspan dy="3" font-size="10">o</tspan><tspan dy="-3">(t)</tspan></text>
+        <line x1="432" y1="144" x2="656" y2="144" stroke="#0f2942" stroke-width="1.8"></line>
+        <line x1="440" y1="36" x2="440" y2="152" stroke="#0f2942" stroke-width="1.8"></line>
+        <path d="M440,144 Q490,38 540,144 Q590,38 640,144" fill="none" stroke="#b91c1c" stroke-width="2.6"></path>
+        <line x1="440" y1="54" x2="648" y2="54" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3,3"></line>
+        <text x="434" y="58" text-anchor="end" font-size="12" font-weight="700" fill="#0f2942">15,57 V</text>
+        <line x1="440" y1="88" x2="648" y2="88" stroke="#0369a1" stroke-width="1.8"></line>
+        <text x="434" y="92" text-anchor="end" font-size="12" font-weight="700" fill="#0369a1">9,90 V</text>
+        <text x="540" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">T/2</text>
+        <text x="640" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">T</text>
+      </svg>
+      <figcaption>Şekil 7: 12 V AC köprü tipi tam dalga doğrultucu devresi ve iki diyot gerilim düşümü sonrası çıkış gerilimi.</figcaption>
+    </figure>
+
+    <div class="solution-box">
+      <p><span class="solution-label">Çözüm:</span> <strong>(a)</strong> Girişin tepe gerilimi <span class="math">V<sub>m</sub> = 12 ⋅ √2 = 16,97 V</span>&#39;tur. Köprü doğrultucuda her alternansta iki diyot seri iletimde olduğundan <span class="math">V<sub>o_max</sub> = V<sub>m</sub> − 2V<sub>T</sub> = 16,97 − 1,4 = 15,57 V</span> elde edilir.</p>
+      <p><strong>(b)</strong> Ortalama DC çıkış gerilimi <span class="math">V<sub>o_ort</sub> = 0,636 ⋅ (V<sub>m</sub> − 2V<sub>T</sub>) = 0,636 × 15,57 = 9,90 V</span> ve ortalama yük akımı <span class="math">I<sub>o_ort</sub> = 9,90 V / 100 Ω = 99 mA</span> bulunur.</p>
+    </div>
+
+    <!-- SORU 4 -->
+    <h3 class="question-heading">Soru 4: DC Kaynaklı Seri Kırpıcı Devre Analizi ve Çıkış Grafiği (10. Hafta)</h3>
+    <p class="question-meta">Konu: Kırpıcı Devreler • Polarmalı Seri Kırpıcı ve Silisyum Diyot Eşiği</p>
+    <p>Tepe değeri <span class="math">V<sub>m</sub> = 10 V</span> olan sinüzoidal bir giriş işareti, <span class="math">E = 4 V</span> DC kaynak ve silisyum diyot (<span class="math">V<sub>T</sub> = 0,7 V</span>) içeren aşağıdaki seri kırpıcı devreye uygulanmaktadır. Diyodun iletime geçtiği eşik gerilimini, maksimum çıkış gerilimini (<span class="math">V<sub>o_max</sub></span>) bularak giriş ve çıkış dalga şekillerini ölçekli gösteriniz.</p>
+
+    <figure class="schematic">
+      <svg viewBox="0 0 680 185" role="img">
+        <title>Soru 4: 4 V DC Kaynaklı Seri Kırpıcı Devresi ve Ölçekli Giriş-Çıkış Dalga Şekilleri</title>
+        <rect x="6" y="6" width="668" height="173" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="148" y="23" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">Polarmalı Seri Kırpıcı Devresi</text>
+        <text x="24" y="60" font-size="13" font-weight="700" fill="#b45309">+</text>
+        <text x="20" y="92" font-size="13.5" font-weight="700" fill="#0f2942">V<tspan dy="3" font-size="10">i</tspan></text>
+        <text x="24" y="128" font-size="13" font-weight="700" fill="#0369a1">−</text>
+        <line x1="40" y1="56" x2="78" y2="56" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="78" y1="42" x2="78" y2="70" stroke="#0f2942" stroke-width="2.4"></line>
+        <line x1="86" y1="48" x2="86" y2="64" stroke="#0f2942" stroke-width="3.5"></line>
+        <text x="82" y="36" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">4 V</text>
+        <line x1="86" y1="56" x2="124" y2="56" stroke="#0f2942" stroke-width="2"></line>
+        <polygon points="124,45 124,67 146,56" fill="#0f2942"></polygon>
+        <line x1="146" y1="45" x2="146" y2="67" stroke="#0f2942" stroke-width="2.2"></line>
+        <text x="135" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f2942">Si</text>
+        <line x1="146" y1="56" x2="212" y2="56" stroke="#0f2942" stroke-width="2"></line>
+        <rect x="204" y="72" width="16" height="42" fill="#ffffff" stroke="#0369a1" stroke-width="2"></rect>
+        <line x1="212" y1="56" x2="212" y2="72" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="212" y1="114" x2="212" y2="132" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="40" y1="132" x2="212" y2="132" stroke="#0f2942" stroke-width="2"></line>
+        <text x="230" y="96" font-size="13" font-weight="700" fill="#0369a1">V<tspan dy="3" font-size="10">o</tspan></text>
+        <text x="138" y="160" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">İletim Şartı: V<tspan dy="2" font-size="9">i</tspan><tspan dy="-2"> &gt; 4,7 V</tspan></text>
+
+        <line x1="286" y1="14" x2="286" y2="170" stroke="#cbd5e1" stroke-width="1.5"></line>
+        <text x="480" y="23" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">Ölçekli Giriş V<tspan dy="3" font-size="10">i</tspan><tspan dy="-3">(t) ve Çıkış V</tspan><tspan dy="3" font-size="10">o</tspan><tspan dy="-3">(t) Dalga Şekilleri</tspan></text>
+        <line x1="336" y1="104" x2="648" y2="104" stroke="#64748b" stroke-width="1.6"></line>
+        <line x1="346" y1="36" x2="346" y2="162" stroke="#0f2942" stroke-width="1.8"></line>
+        <path d="M346,104 Q414,24 482,104 T618,104" fill="none" stroke="#94a3b8" stroke-width="2" stroke-dasharray="4,3"></path>
+        <line x1="346" y1="74" x2="640" y2="74" stroke="#b45309" stroke-width="1.3" stroke-dasharray="3,2"></line>
+        <text x="340" y="46" text-anchor="end" font-size="11.5" font-weight="700" fill="#64748b">+10 V</text>
+        <text x="340" y="77" text-anchor="end" font-size="11.5" font-weight="700" fill="#b45309">4,7 V</text>
+        <text x="340" y="156" text-anchor="end" font-size="11.5" font-weight="700" fill="#64748b">−10 V</text>
+        <path d="M346,104 L378,104 Q414,62 450,104 L618,104" fill="none" stroke="#0369a1" stroke-width="2.8"></path>
+        <text x="414" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="#0369a1">V<tspan dy="2" font-size="9">o_max</tspan><tspan dy="-2"> = 5,3 V</tspan></text>
+      </svg>
+      <figcaption>Şekil 8: 4 V DC kaynaklı silisyum seri kırpıcı devresi ve 4,7 V eşiği üzerindeki tepe kısmın çıkışa aktarılması.</figcaption>
+    </figure>
+
+    <div class="solution-box">
+      <p><span class="solution-label">Çözüm:</span> Pozitif alternansta <span class="math">4 V</span> kaynağı ve silisyum diyot (<span class="math">0,7 V</span>) giriş gerilimine ters yönde etki eder. Diyodun iletime geçmesi için <span class="math">V<sub>i</sub> &gt; 4 + 0,7 = 4,7 V</span> olmalıdır. <span class="math">V<sub>i</sub> ≤ 4,7 V</span> ve negatif alternansın tamamında diyot kesimde olduğundan <span class="math">V<sub>o</sub> = 0 V</span>&#39;tur. <span class="math">V<sub>i</sub> &gt; 4,7 V</span> aralığında ise <span class="math">V<sub>o</sub> = V<sub>i</sub> − 4,7 V</span> ve tepe değer <span class="math">V<sub>o_max</sub> = 10 − 4,7 = 5,3 V</span> olur.</p>
+    </div>
+
+  </div>
+  <footer class="page-footer">
+    <span>NET 115 Temel Elektronik • Çözümlü Problemler (Hafta 8 – Hafta 10)</span>
+    <span>Page 5 of 7</span>
+  </footer>
+</section>
+
+<!-- SAYFA 6: ÇÖZÜMLÜ PROBLEMLER (SORU 5 VE SORU 6) -->
+<section class="page">
+  <div class="page-content">
+
+    <!-- SORU 5 -->
+    <h3 class="question-heading">Soru 5: Sensör Giriş Koruması İçin Çift Yönlü Paralel Kırpıcı (10. Hafta)</h3>
+    <p class="question-meta">Konu: Çift Yönlü Paralel Kırpıcı • Mikrodenetleyici Aşırı Gerilim Koruması</p>
+    <p>Bir mikrodenetleyicinin analog giriş pinini korumak amacıyla tasarlanan çift yönlü paralel kırpıcı devreye <span class="math">V<sub>i</sub> = ±12 V</span> tepe değerli sinüzoidal sinyal uygulanmaktadır. Devrede <span class="math">R = 1 kΩ</span>, silisyum diyotlar (<span class="math">V<sub>T</sub> = 0,7 V</span>) ve <span class="math">V<sub>1</sub> = 4,3 V</span>, <span class="math">V<sub>2</sub> = 2,6 V</span> DC kaynakları kullanılmıştır. Çıkış geriliminin (<span class="math">V<sub>o</sub></span>) kırpıldığı üst ve alt sınır değerlerini hesaplayınız.</p>
+
+    <figure class="schematic">
+      <svg viewBox="0 0 680 185" role="img">
+        <title>Soru 5: Çift Yönlü Paralel Kırpıcı ile +5.0 V ve -3.3 V Koruma Devresi</title>
+        <rect x="6" y="6" width="668" height="173" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="164" y="23" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">ADC Giriş Koruma Kırpıcısı</text>
+        <text x="24" y="92" font-size="13" font-weight="700" fill="#0f2942">±12V</text>
+        <line x1="60" y1="54" x2="88" y2="54" stroke="#0f2942" stroke-width="2"></line>
+        <rect x="88" y="46" width="44" height="16" fill="#ffffff" stroke="#0f2942" stroke-width="1.8"></rect>
+        <text x="110" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#0f2942">1 kΩ</text>
+        <line x1="132" y1="54" x2="262" y2="54" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="166" y1="54" x2="166" y2="66" stroke="#0f2942" stroke-width="1.8"></line>
+        <polygon points="158,66 174,66 166,80" fill="#b91c1c"></polygon>
+        <line x1="158" y1="80" x2="174" y2="80" stroke="#b91c1c" stroke-width="2"></line>
+        <line x1="166" y1="80" x2="166" y2="94" stroke="#0f2942" stroke-width="1.8"></line>
+        <line x1="156" y1="94" x2="176" y2="94" stroke="#0f2942" stroke-width="2.2"></line>
+        <line x1="160" y1="100" x2="172" y2="100" stroke="#0f2942" stroke-width="3"></line>
+        <line x1="166" y1="100" x2="166" y2="124" stroke="#0f2942" stroke-width="1.8"></line>
+        <text x="150" y="102" text-anchor="end" font-size="11.5" font-weight="700" fill="#b91c1c">4,3V</text>
+        <line x1="224" y1="54" x2="224" y2="66" stroke="#0f2942" stroke-width="1.8"></line>
+        <line x1="216" y1="66" x2="232" y2="66" stroke="#0369a1" stroke-width="2"></line>
+        <polygon points="216,80 232,80 224,66" fill="#0369a1"></polygon>
+        <line x1="224" y1="80" x2="224" y2="94" stroke="#0f2942" stroke-width="1.8"></line>
+        <line x1="218" y1="94" x2="230" y2="94" stroke="#0f2942" stroke-width="3"></line>
+        <line x1="214" y1="100" x2="234" y2="100" stroke="#0f2942" stroke-width="2.2"></line>
+        <line x1="224" y1="100" x2="224" y2="124" stroke="#0f2942" stroke-width="1.8"></line>
+        <text x="238" y="102" text-anchor="start" font-size="11.5" font-weight="700" fill="#0369a1">2,6V</text>
+        <line x1="60" y1="124" x2="262" y2="124" stroke="#0f2942" stroke-width="2"></line>
+        <text x="270" y="92" font-size="13" font-weight="700" fill="#0f2942">V<tspan dy="3" font-size="10">o</tspan></text>
+        <text x="164" y="156" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">Çıkış Sınırı: −3,3 V ≤ V<tspan dy="2" font-size="9">o</tspan><tspan dy="-2"> ≤ +5,0 V</tspan></text>
+
+        <line x1="316" y1="14" x2="316" y2="170" stroke="#cbd5e1" stroke-width="1.5"></line>
+        <text x="498" y="23" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">Sınırlandırılmış Çıkış Dalga Şekli V<tspan dy="3" font-size="10">o</tspan><tspan dy="-3">(t)</tspan></text>
+        <line x1="378" y1="100" x2="652" y2="100" stroke="#64748b" stroke-width="1.5"></line>
+        <line x1="388" y1="36" x2="388" y2="162" stroke="#0f2942" stroke-width="1.8"></line>
+        <path d="M388,100 Q446,24 504,100 T620,100" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="4,3"></path>
+        <path d="M388,100 L412,68 L480,68 L522,122 L598,122 L620,100" fill="none" stroke="#b91c1c" stroke-width="2.6"></path>
+        <text x="382" y="71" text-anchor="end" font-size="12" font-weight="700" fill="#b91c1c">+5,0 V</text>
+        <text x="382" y="126" text-anchor="end" font-size="12" font-weight="700" fill="#0369a1">−3,3 V</text>
+        <text x="382" y="45" text-anchor="end" font-size="11" fill="#64748b">+12 V</text>
+        <text x="382" y="156" text-anchor="end" font-size="11" fill="#64748b">−12 V</text>
+      </svg>
+      <figcaption>Şekil 9: ±12 V giriş sinyalini +5,0 V ve −3,3 V arasına kırpan çift yönlü koruma devresi.</figcaption>
+    </figure>
+
+    <div class="solution-box">
+      <p><span class="solution-label">Çözüm:</span> Pozitif alternansta giriş <span class="math">V<sub>1</sub> + 0,7 = 4,3 + 0,7 = +5,0 V</span> değerini aştığında birinci diyot iletime geçer ve çıkışı <span class="math">+5,0 V</span>&#39;ta sabitler (kalan <span class="math">7 V</span> direnç <span class="math">R</span> üzerinde düşer). Negatif alternansta ise giriş <span class="math">−(V<sub>2</sub> + 0,7) = −(2,6 + 0,7) = −3,3 V</span> altına indiğinde ikinci diyot iletime geçerek çıkışı <span class="math">−3,3 V</span> seviyesinde kırpar.</p>
+    </div>
+
+    <!-- SORU 6 -->
+    <h3 class="question-heading">Soru 6: DC Kaynaklı Pozitif Kenetleyici Devre Hesabı (11. Hafta)</h3>
+    <p class="question-meta">Konu: Kenetleme Devreleri • Kondansatör Şarj Gerilimi ve DC Seviye Ötelemesi</p>
+    <p>Tepeden tepeye <span class="math">20 V</span> (<span class="math">+10 V</span> ile <span class="math">−10 V</span> arası) simetrik kare dalga girişi uygulanan aşağıdaki pozitif kenetleyici devrede silisyum diyot (<span class="math">V<sub>T</sub> = 0,7 V</span>) ve diyoda seri <span class="math">E = 3 V</span> DC kaynak bulunmaktadır (<span class="math">RC ≫ T/2</span>). <strong>(a)</strong> Diyodun iletimde olduğu aralıkta kondansatörün şarj gerilimini (<span class="math">V<sub>C</sub></span>) bulunuz. <strong>(b)</strong> Çıkış geriliminin (<span class="math">V<sub>o</sub></span>) alt ve üst tepe değerlerini hesaplayınız.</p>
+
+    <figure class="schematic">
+      <svg viewBox="0 0 680 185" role="img">
+        <title>Soru 6: 3 V DC Kaynaklı Pozitif Kenetleyici Devresi ve Çıkış Kare Dalga Grafiği</title>
+        <rect x="6" y="6" width="668" height="173" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"></rect>
+        <text x="152" y="23" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">DC Kaynaklı Pozitif Kenetleyici</text>
+        <text x="22" y="88" font-size="13" font-weight="700" fill="#0f2942">±10V</text>
+        <line x1="60" y1="50" x2="96" y2="50" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="96" y1="36" x2="96" y2="64" stroke="#0369a1" stroke-width="3"></line>
+        <line x1="106" y1="36" x2="106" y2="64" stroke="#0369a1" stroke-width="3"></line>
+        <text x="101" y="31" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0369a1">C</text>
+        <text x="101" y="79" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0369a1">V<tspan dy="2" font-size="9">C</tspan><tspan dy="-2">=12,3V</tspan></text>
+        <line x1="106" y1="50" x2="232" y2="50" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="164" y1="50" x2="164" y2="62" stroke="#0f2942" stroke-width="1.8"></line>
+        <line x1="156" y1="62" x2="172" y2="62" stroke="#b91c1c" stroke-width="2"></line>
+        <polygon points="156,76 172,76 164,62" fill="#b91c1c"></polygon>
+        <line x1="164" y1="76" x2="164" y2="90" stroke="#0f2942" stroke-width="1.8"></line>
+        <line x1="154" y1="90" x2="174" y2="90" stroke="#0f2942" stroke-width="2.2"></line>
+        <line x1="158" y1="96" x2="170" y2="96" stroke="#0f2942" stroke-width="3"></line>
+        <line x1="164" y1="96" x2="164" y2="126" stroke="#0f2942" stroke-width="1.8"></line>
+        <text x="148" y="96" text-anchor="end" font-size="12" font-weight="700" fill="#b45309">3 V</text>
+        <rect x="224" y="68" width="16" height="40" fill="#ffffff" stroke="#0f2942" stroke-width="1.8"></rect>
+        <line x1="232" y1="50" x2="232" y2="68" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="232" y1="108" x2="232" y2="126" stroke="#0f2942" stroke-width="2"></line>
+        <line x1="60" y1="126" x2="232" y2="126" stroke="#0f2942" stroke-width="2"></line>
+        <text x="248" y="92" font-size="13" font-weight="700" fill="#0369a1">V<tspan dy="3" font-size="10">o</tspan></text>
+        <text x="152" y="156" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">Tepeden Tepeye: 22,3 − 2,3 = 20 V</text>
+
+        <line x1="296" y1="14" x2="296" y2="170" stroke="#cbd5e1" stroke-width="1.5"></line>
+        <text x="488" y="23" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f2942">Ötelenmiş Çıkış Gerilimi Grafiği V<tspan dy="3" font-size="10">o</tspan><tspan dy="-3">(t)</tspan></text>
+        <line x1="364" y1="144" x2="652" y2="144" stroke="#64748b" stroke-width="1.6"></line>
+        <line x1="376" y1="36" x2="376" y2="156" stroke="#0f2942" stroke-width="1.8"></line>
+        <polyline points="376,128 456,128 456,48 536,48 536,128 616,128 616,48 646,48" fill="none" stroke="#0369a1" stroke-width="2.8"></polyline>
+        <text x="370" y="52" text-anchor="end" font-size="12" font-weight="700" fill="#0369a1">+22,3 V</text>
+        <text x="370" y="132" text-anchor="end" font-size="12" font-weight="700" fill="#b91c1c">+2,3 V</text>
+        <text x="370" y="148" text-anchor="end" font-size="12" font-weight="700" fill="#475569">0 V</text>
+        <text x="456" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">T/2</text>
+        <text x="536" y="160" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">T</text>
+      </svg>
+      <figcaption>Şekil 10: 3 V DC kaynaklı pozitif kenetleyici devresinin çıkış dalga şekli (+2,3 V ile +22,3 V arası).</figcaption>
+    </figure>
+
+    <div class="solution-box">
+      <p><span class="solution-label">Çözüm:</span> <strong>(a)</strong> Analize diyodun iletimde olduğu negatif alternanstan (<span class="math">V<sub>i</sub> = −10 V</span>) başlanır. Çevre denkleminden <span class="math">−10 + V<sub>C</sub> + 0,7 − 3 = 0 ⇒ V<sub>C</sub> = 12,3 V</span> bulunur; bu anda çıkış <span class="math">V<sub>o</sub> = 3 − 0,7 = +2,3 V</span>&#39;tur.</p>
+      <p><strong>(b)</strong> Pozitif alternansta (<span class="math">V<sub>i</sub> = +10 V</span>) diyot kesime girer ve çıkış <span class="math">V<sub>o</sub> = V<sub>i</sub> + V<sub>C</sub> = +10 + 12,3 = +22,3 V</span> seviyesine ötelenir (<span class="math">V<sub>pp</sub> = 22,3 − 2,3 = 20 V</span> korunmuştur).</p>
+    </div>
+
+  </div>
+  <footer class="page-footer">
+    <span>NET 115 Temel Elektronik • Çözümlü Problemler (Hafta 10 – Hafta 11)</span>
+    <span>Page 6 of 7</span>
+  </footer>
+</section>
+
+<!-- SAYFA 7: MERAK EDİLEN SORULAR VE HAFTALIK ÖZET -->
+<section class="page">
+  <div class="page-content">
+
+    <!-- BÖLÜM 7: MERAK EDİLEN SORULAR VE HAFTALIK ÖZET -->
+    <h2>7. Merak Edilen Sorular (Günlük Hayat) ve Hafta 5 – 11 Özeti</h2>
+
+    <div class="qa-box">
+      <p class="qa-question">1. Telefon şarj adaptörünü prizden çektiğimizde üzerindeki küçük gösterge LED&#39;i neden 1–2 saniye daha yanmaya devam eder?</p>
+      <p><strong>Cevap:</strong> Adaptör içindeki <strong>köprü diyot doğrultucu</strong> çıkışına paralel bağlanan yüksek kapasiteli filtre kondansatörü, prizden enerji kesildiğinde üzerinde depoladığı DC gerilimi bir süre korur. Gösterge LED&#39;i çok düşük akımla (<span class="math">5–10 mA</span>) çalıştığı için kondansatördeki enerji tamamen boşalana kadar 1–2 saniye daha ışık vermeyi sürdürür.</p>
+    </div>
+
+    <div class="qa-box">
+      <p class="qa-question">2. Güç kaynaklarında köprü tipi doğrultucu kullanmak neden orta uçlu tam dalga doğrultucuya göre daha avantajlıdır?</p>
+      <p><strong>Cevap:</strong> Orta uçlu tam dalga doğrultucuda aynı DC çıkış gerilimini elde etmek için sekonder sargısı iki kat büyük ve orta uçlu özel bir transformatör gerekir. Köprü tipi doğrultucu ise standart tek sargılı ve daha küçük bir transformatörle çalışabildiğinden <strong>maliyet, hacim ve ısınma</strong> açısından büyük avantaj sağlar; ayrıca dört diyot tek kılıfta bulunduğu için montajı çok pratiktir.</p>
+    </div>
+
+    <div class="qa-box">
+      <p class="qa-question">3. LED ampuller ve gösterge LED&#39;leri neden doğrudan gerilim kaynağına seri dirençsiz bağlanmaz?</p>
+      <p><strong>Cevap:</strong> Diyotların akım-gerilim eğrisi üsteldir; eşik gerilimi (<span class="math">1,5–2,2 V</span>) aşıldıktan sonra gerilimdeki çok küçük bir artış bile diyot statik direncini hızla düşürerek aşırı akım akmasına ve LED&#39;in yanmasına yol açar. Bu nedenle LED&#39;lere daima akımı <span class="math">5–50 mA</span> aralığında tutan seri bir ön direnç veya sabit akım sürücüsü bağlanır.</p>
+    </div>
+
+    <div class="qa-box">
+      <p class="qa-question">4. Kırpıcı (Clipper) devre ile Kenetleme (Clamper) devresi arasındaki temel fark nedir?</p>
+      <p><strong>Cevap:</strong> <strong>Kırpıcı devre</strong> giriş işaretinin belirli bir gerilim eşiğinin üstünde veya altında kalan kısmını keserek dalga şeklini ve tepeden tepeye genliğini değiştirir (örneğin mikrodenetleyici pin koruması). <strong>Kenetleme devresi</strong> ise kondansatör yardımıyla sinyalin tepeden tepeye genliğini ve biçimini hiç bozmadan tamamını yukarı veya aşağı belirli bir DC referans seviyesine öteler (örneğin TV video siyah seviyesi sabitleme).</p>
+    </div>
+
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 18%;">Hafta</th>
+          <th style="width: 34%;">Konu Başlığı</th>
+          <th style="width: 48%;">Temel Bağıntı / Kritik Sınav Bilgisi</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>5. Hafta</strong></td>
+          <td>Özel Amaçlı Diyotlar</td>
+          <td>LED (<span class="math">1,5–2,2 V</span>), Varikap (ters gerilim arttıkça kapasite azalır), Fotodiyot (ters polarma), Schottky (hızlı anahtarlama, <span class="math">0,2–0,4 V</span>), Tunnel (negatif direnç), PIN (RF zayıflatıcı).</td>
+        </tr>
+        <tr>
+          <td><strong>6. Hafta</strong></td>
+          <td>AC / DC Diyot Modelleri</td>
+          <td>Statik direnç <span class="math">R<sub>dc</sub> = V<sub>D</sub> / I<sub>D</sub></span>; AC işaretlerde Si diyot eşik düşümü <span class="math">V<sub>o_max</sub> = V<sub>m</sub> − 0,7 V</span>.</td>
+        </tr>
+        <tr>
+          <td><strong>7. Hafta</strong></td>
+          <td>Yarım Dalga Doğrultucu</td>
+          <td>Tek diyot; <span class="math">V<sub>m</sub> = V<sub>rms</sub> ⋅ √2</span>, ortalama DC çıkış <span class="math">V<sub>o_ort</sub> = 0,318 ⋅ (V<sub>m</sub> − 0,7)</span>.</td>
+        </tr>
+        <tr>
+          <td><strong>8 – 9. Hafta</strong></td>
+          <td>Tam Dalga &amp; Köprü Doğrultucu</td>
+          <td>Orta uçlu: <span class="math">0,636 ⋅ (V<sub>m</sub> − 0,7)</span>; Köprü tipi (2 diyot seri iletimde): <span class="math">0,636 ⋅ (V<sub>m</sub> − 1,4)</span>, <span class="math">f<sub>çıkış</sub> = 2f<sub>giriş</sub></span>.</td>
+        </tr>
+        <tr>
+          <td><strong>10. Hafta</strong></td>
+          <td>Kırpıcı (Clipper) Devreler</td>
+          <td>Seri kırpıcıda <span class="math">V<sub>i</sub> &gt; E + 0,7 V</span> iken iletim; paralel kırpıcıda çıkış <span class="math">±E ± 0,7 V</span> sınırında sabitlenir.</td>
+        </tr>
+        <tr>
+          <td><strong>11. Hafta</strong></td>
+          <td>Kenetleme (Clamper) Devreler</td>
+          <td>Analize daima diyodun iletimde olduğu (kondansatörün şarj olduğu) alternanstan başlanır; <span class="math">RC ≫ T/2</span>.</td>
+        </tr>
+      </tbody>
+    </table>
+
+  </div>
+  <footer class="page-footer">
+    <span>NET 115 Temel Elektronik • Merak Edilen Sorular ve Hafta 5 – Hafta 11 Özeti</span>
+    <span>Page 7 of 7</span>
+  </footer>
+</section>
+
+</div>
+</body>
+</html>
